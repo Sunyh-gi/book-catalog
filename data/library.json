@@ -2337,6 +2337,25 @@
       "addedAt": "2026-11-16",
       "doubanUrl": "https://book.douban.com/subject/26298609/",
       "cover": ""
+    },
+    {
+      "id": "b-1796121953913",
+      "title": "大棋局中的国共关系",
+      "author": "吕迅",
+      "translator": "",
+      "subtitle": null,
+      "publisher": "社会科学文献出版社",
+      "year": 2015,
+      "pubDate": "2015-04",
+      "pages": 407,
+      "binding": "平装",
+      "isbn": "9787509772348",
+      "genre": "历史",
+      "series": "",
+      "status": "pending",
+      "addedAt": "2026-12-01",
+      "doubanUrl": "https://book.douban.com/subject/26413582/",
+      "cover": ""
     }
   ],
   "g": {
@@ -2518,7 +2537,8 @@
     "b-1794852999714": "covers/cloud/b-1794852999714.jpg",
     "b-1794853978422": "covers/cloud/b-1794853978422.jpg",
     "b-1794854430931": "covers/cloud/b-1794854430931.jpg",
-    "b-1794854878962": "covers/cloud/b-1794854878962.jpg"
+    "b-1794854878962": "covers/cloud/b-1794854878962.jpg",
+    "b-1796121953913": "covers/cloud/b-1796121953913.jpg"
   },
-  "savedAt": "2026-12-01T10:39:14.160Z"
+  "savedAt": "2026-12-01T10:46:00.257Z"
 }
