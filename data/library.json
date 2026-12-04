@@ -2413,6 +2413,25 @@
       "addedAt": "2026-12-04",
       "doubanUrl": "https://book.douban.com/subject/37076175/",
       "cover": ""
+    },
+    {
+      "id": "b-1796373390342",
+      "title": "陌生的阿富汗",
+      "author": "班卓",
+      "translator": "",
+      "subtitle": "一个女人的独行漫记",
+      "publisher": "上海人民出版社",
+      "year": 2024,
+      "pubDate": "2024-09",
+      "pages": 368,
+      "binding": "平装",
+      "isbn": "9787208190795",
+      "genre": "社科",
+      "series": "",
+      "status": "pending",
+      "addedAt": "2026-12-04",
+      "doubanUrl": "https://book.douban.com/subject/36996591/",
+      "cover": ""
     }
   ],
   "g": {
@@ -2598,7 +2617,8 @@
     "b-1794854878962": "covers/cloud/b-1794854878962.jpg",
     "b-1796121953913": "covers/cloud/b-1796121953913.jpg",
     "b-1796122038335": "covers/cloud/b-1796122038335.jpg",
-    "b-1796373333703": "covers/cloud/b-1796373333703.jpg"
+    "b-1796373333703": "covers/cloud/b-1796373333703.jpg",
+    "b-1796373390342": "covers/cloud/b-1796373390342.jpg"
   },
-  "savedAt": "2026-12-04T08:35:39.466Z"
+  "savedAt": "2026-12-04T08:36:35.811Z"
 }
