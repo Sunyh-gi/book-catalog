@@ -2528,6 +2528,25 @@
       "addedAt": "2026-12-04",
       "doubanUrl": "https://book.douban.com/subject/35309286/",
       "cover": ""
+    },
+    {
+      "id": "b-1796377441137",
+      "title": "渐行渐远的红利",
+      "author": "彭文生",
+      "translator": "",
+      "subtitle": "寻找中国新平衡",
+      "publisher": "社会科学文献出版社",
+      "year": 2013,
+      "pubDate": "2013-04",
+      "pages": 282,
+      "binding": "平装",
+      "isbn": "9787509744246",
+      "genre": "经济",
+      "series": "中国金融四十人论坛书系",
+      "status": "pending",
+      "addedAt": "2026-12-04",
+      "doubanUrl": "https://book.douban.com/subject/23789345/",
+      "cover": ""
     }
   ],
   "g": {
@@ -2720,7 +2739,8 @@
     "b-1796375793171": "covers/cloud/b-1796375793171.jpg",
     "b-1796375961220": "covers/cloud/b-1796375961220.jpg",
     "b-1796375980255": "covers/cloud/b-1796375980255.jpg",
-    "b-1796375999629": "covers/cloud/b-1796375999629.jpg"
+    "b-1796375999629": "covers/cloud/b-1796375999629.jpg",
+    "b-1796377441137": "covers/cloud/b-1796377441137.jpg"
   },
-  "savedAt": "2026-12-04T09:20:04.760Z"
+  "savedAt": "2026-12-04T09:44:07.501Z"
 }
