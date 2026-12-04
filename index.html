@@ -116,8 +116,15 @@
      豆瓣那个 115×172 的盒子本身也没底色，透出页面白。
      封面直角（2026-10-01 定）：不写 border-radius，盒子与图都是直角。 */
   .cover { position: relative; aspect-ratio: 169 / 240; background: #fff;
-    overflow: hidden; display: flex; align-items: flex-end; justify-content: center; }
+    overflow: hidden; display: flex; align-items: flex-end; justify-content: center;
+    transition: box-shadow .18s ease; }
   .cover img { max-width: 100%; max-height: 100%; display: block; }
+  /* 悬浮投影（2026-12-04 用户选定「轻」档）：只作用于封面盒子——书名与作者不位移、不变色，
+     直角 / 白底 / 无描边保持原样，也不上浮。仅真鼠标设备生效（触屏没有 hover 语义）。
+     ⚠ 别加到 .card 上：卡片 .info 区域悬浮本来就只变标题色，整块浮起来会与 60px 列距打架 */
+  @media (hover: hover) {
+    .cover:hover { box-shadow: 0 8px 20px rgba(0, 0, 0, .12); }
+  }
   .cover-ph { font-size: 14px; color: var(--label); align-self: center; }
   .info { margin-top: 10px; cursor: pointer; }
   /* 书名 + 已购绿点：点写在 <h3> 里、随文字流走，永远紧跟最后一个字（2026-10-01 修）
