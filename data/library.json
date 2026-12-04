@@ -2471,6 +2471,25 @@
       "addedAt": "2026-12-04",
       "doubanUrl": "https://book.douban.com/subject/26253695/",
       "cover": ""
+    },
+    {
+      "id": "b-1796375961220",
+      "title": "中国在梁庄",
+      "author": "梁鸿",
+      "translator": "",
+      "subtitle": null,
+      "publisher": "台海出版社",
+      "year": 2016,
+      "pubDate": "2016-11",
+      "pages": 336,
+      "binding": "精装",
+      "isbn": "9787516809778",
+      "genre": "社科",
+      "series": "理想国·梁鸿作品",
+      "status": "pending",
+      "addedAt": "2026-12-04",
+      "doubanUrl": "https://book.douban.com/subject/26905650/",
+      "cover": ""
     }
   ],
   "g": {
@@ -2660,7 +2679,8 @@
     "b-1796373333703": "covers/cloud/b-1796373333703.jpg",
     "b-1796373390342": "covers/cloud/b-1796373390342.jpg",
     "b-1796375730029": "covers/cloud/b-1796375730029.jpg",
-    "b-1796375793171": "covers/cloud/b-1796375793171.jpg"
+    "b-1796375793171": "covers/cloud/b-1796375793171.jpg",
+    "b-1796375961220": "covers/cloud/b-1796375961220.jpg"
   },
-  "savedAt": "2026-12-04T09:18:20.697Z"
+  "savedAt": "2026-12-04T09:19:27.709Z"
 }
