@@ -2623,6 +2623,25 @@
       "addedAt": "2026-12-05",
       "doubanUrl": "https://book.douban.com/subject/27105642/",
       "cover": ""
+    },
+    {
+      "id": "b-1796484162102",
+      "title": "薄暮时分",
+      "author": "吴心越",
+      "translator": "",
+      "subtitle": "养老院里的日常与脆弱",
+      "publisher": "上海人民出版社",
+      "year": 2026,
+      "pubDate": "2026-03",
+      "pages": 320,
+      "binding": "平装",
+      "isbn": "9787208200395",
+      "genre": "社科",
+      "series": "文景·探微",
+      "status": "pending",
+      "addedAt": "2026-12-05",
+      "doubanUrl": "https://book.douban.com/subject/38176715/",
+      "cover": ""
     }
   ],
   "g": {
@@ -2820,7 +2839,8 @@
     "b-1796377441137": "covers/cloud/b-1796377441137.jpg",
     "b-1796482280942": "covers/cloud/b-1796482280942.jpg",
     "b-1796482426022": "covers/cloud/b-1796482426022.jpg",
-    "b-1796482603267": "covers/cloud/b-1796482603267.jpg"
+    "b-1796482603267": "covers/cloud/b-1796482603267.jpg",
+    "b-1796484162102": "covers/cloud/b-1796484162102.jpg"
   },
-  "savedAt": "2026-12-05T14:56:50.632Z"
+  "savedAt": "2026-12-05T15:22:47.804Z"
 }
