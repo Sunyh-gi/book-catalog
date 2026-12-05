@@ -2566,6 +2566,25 @@
       "addedAt": "2026-12-05",
       "doubanUrl": "https://book.douban.com/subject/26394018/",
       "cover": ""
+    },
+    {
+      "id": "b-1796482280942",
+      "title": "从来就没有救世主",
+      "author": "许小年",
+      "translator": "",
+      "subtitle": "There has never been a savior",
+      "publisher": "上海三联书店",
+      "year": 2011,
+      "pubDate": "2011-05",
+      "pages": 273,
+      "binding": "平装",
+      "isbn": "9787542634290",
+      "genre": "经济",
+      "series": "",
+      "status": "pending",
+      "addedAt": "2026-12-05",
+      "doubanUrl": "https://book.douban.com/subject/6427157/",
+      "cover": ""
     }
   ],
   "g": {
@@ -2577,13 +2596,13 @@
       "历史",
       "地理",
       "旅行",
-      "百科",
-      "健康",
+      "文化",
+      "卫生",
       "文学",
       "家装",
       "园林",
-      "文化",
-      "卫生"
+      "百科",
+      "健康"
     ],
     "map": {
       "b-1790361106462": "历史",
@@ -2630,6 +2649,10 @@
     "b-1790795205361"
   ],
   "cover": {
+    "b-1791389692038": "covers/cloud/b-1791389692038.jpg",
+    "b-1794583688967": "covers/cloud/b-1794583688967.jpg",
+    "b-1796127223796": "covers/cloud/b-1796127223796.jpg",
+    "b-1796470989447": "covers/cloud/b-1796470989447.jpg",
     "b-1790344850085": "covers/cloud/b-1790344850085.jpg",
     "b-1790352597826": "covers/cloud/b-1790352597826.jpg",
     "b-1790353554543": "covers/cloud/b-1790353554543.jpg",
@@ -2757,10 +2780,7 @@
     "b-1796375980255": "covers/cloud/b-1796375980255.jpg",
     "b-1796375999629": "covers/cloud/b-1796375999629.jpg",
     "b-1796377441137": "covers/cloud/b-1796377441137.jpg",
-    "b-1791389692038": "covers/cloud/b-1791389692038.jpg",
-    "b-1794583688967": "covers/cloud/b-1794583688967.jpg",
-    "b-1796127223796": "covers/cloud/b-1796127223796.jpg",
-    "b-1796470989447": "covers/cloud/b-1796470989447.jpg"
+    "b-1796482280942": "covers/cloud/b-1796482280942.jpg"
   },
-  "savedAt": "2026-12-05T11:43:15.566Z"
+  "savedAt": "2026-12-05T14:51:27.846Z"
 }
