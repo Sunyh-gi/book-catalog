@@ -2585,6 +2585,25 @@
       "addedAt": "2026-12-05",
       "doubanUrl": "https://book.douban.com/subject/6427157/",
       "cover": ""
+    },
+    {
+      "id": "b-1796482426022",
+      "title": "自由与市场经济",
+      "author": "许小年",
+      "translator": "",
+      "subtitle": null,
+      "publisher": "上海三联书店",
+      "year": 2009,
+      "pubDate": "2009-02",
+      "pages": 441,
+      "binding": null,
+      "isbn": "9787542630124",
+      "genre": "经济",
+      "series": "",
+      "status": "pending",
+      "addedAt": "2026-12-05",
+      "doubanUrl": "https://book.douban.com/subject/3597843/",
+      "cover": ""
     }
   ],
   "g": {
@@ -2780,7 +2799,8 @@
     "b-1796375980255": "covers/cloud/b-1796375980255.jpg",
     "b-1796375999629": "covers/cloud/b-1796375999629.jpg",
     "b-1796377441137": "covers/cloud/b-1796377441137.jpg",
-    "b-1796482280942": "covers/cloud/b-1796482280942.jpg"
+    "b-1796482280942": "covers/cloud/b-1796482280942.jpg",
+    "b-1796482426022": "covers/cloud/b-1796482426022.jpg"
   },
-  "savedAt": "2026-12-05T14:51:27.846Z"
+  "savedAt": "2026-12-05T14:53:51.528Z"
 }
