@@ -77,7 +77,8 @@
     "b-1794579274027": "owned",
     "b-1796375793171": "owned",
     "b-1794643734371": "borrowed",
-    "b-1796484162102": "borrowed"
+    "b-1796484162102": "borrowed",
+    "b-1791204055761": "borrowed"
   },
   "added": [
     {
@@ -2644,6 +2645,25 @@
       "addedAt": "2026-12-05",
       "doubanUrl": "https://book.douban.com/subject/38176715/",
       "cover": ""
+    },
+    {
+      "id": "b-1796555406299",
+      "title": "气象学与生活（第12版）（修订版）",
+      "author": "[美] 弗雷德里克・K. 鲁特更斯 / 爱德华·J. 塔布克",
+      "translator": "陈星 等",
+      "subtitle": null,
+      "publisher": "电子工业出版社",
+      "year": 2022,
+      "pubDate": "2022-07",
+      "pages": 432,
+      "binding": null,
+      "isbn": "9787121438882",
+      "genre": "地理",
+      "series": "",
+      "status": "pending",
+      "addedAt": "2026-12-06",
+      "doubanUrl": "https://book.douban.com/subject/36076628/",
+      "cover": ""
     }
   ],
   "g": {
@@ -2842,7 +2862,8 @@
     "b-1796482280942": "covers/cloud/b-1796482280942.jpg",
     "b-1796482426022": "covers/cloud/b-1796482426022.jpg",
     "b-1796482603267": "covers/cloud/b-1796482603267.jpg",
-    "b-1796484162102": "covers/cloud/b-1796484162102.jpg"
+    "b-1796484162102": "covers/cloud/b-1796484162102.jpg",
+    "b-1796555406299": "covers/cloud/b-1796555406299.jpg"
   },
-  "savedAt": "2026-12-06T11:08:32.602Z"
+  "savedAt": "2026-12-06T11:10:12.441Z"
 }
