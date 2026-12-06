@@ -314,6 +314,101 @@ const nav = page => (kind, value) => page.evaluate((k, v) => {
     i.value = ''; i.dispatchEvent(new Event('input'));
   }); await sleep(150);
 
+  /* ---------- 场景 W：详情「编辑」（上传封面与删除之间，改全部列出字段） ---------- */
+  await page.type('#searchInput', '百年孤独', { delay: 5 }); await sleep(250);
+  await page.click('.grid .card .cover'); await sleep(300);
+  const actTexts = await page.$$eval('#detailPanel .d-acts > button, #detailPanel .d-acts > input',
+    els => els.filter(e => e.tagName === 'BUTTON').map(e => e.textContent.trim()));
+  ok('W1 动作按钮顺序 = 上传封面 / 编辑 / 删除',
+    actTexts.join(',') === '上传封面,编辑,删除', actTexts.join(','));
+  await page.click('#dEdit'); await sleep(300);
+  const pre = await page.evaluate(() => ({
+    hasForm: !!document.querySelector('#detailPanel .d-form'),
+    title: (document.getElementById('edTitle') || {}).value || '',
+    pub: (document.getElementById('edPublisher') || {}).value || '',
+    pages: (document.getElementById('edPages') || {}).value || '',
+    coverTag: (document.querySelector('#detailPanel .d-cover') || {}).tagName || '',
+    fields: document.querySelectorAll('#detailPanel .d-form .f-input').length,
+  }));
+  ok('W2 进入编辑态：表单预填原有字段',
+    pre.hasForm && pre.title === '百年孤独' && pre.pub === '南海出版公司' &&
+    pre.pages === '360' && pre.fields === 10, JSON.stringify(pre));
+  ok('W3 编辑态封面不再跳豆瓣（防误触丢输入）', pre.coverTag === 'DIV', pre.coverTag);
+
+  /* 取消不落盘 */
+  await page.evaluate(() => { document.getElementById('edTitle').value = '被取消的标题'; });
+  await page.click('#dEditCancel'); await sleep(300);
+  const afterCancel = await page.$eval('#detailPanel', n => n.textContent);
+  ok('W4 取消后回到查看态且未改动', afterCancel.indexOf('被取消的标题') === -1 &&
+    afterCancel.indexOf('南海出版公司') > -1 &&
+    (await page.$eval('#detailPanel .d-acts > button', n => n.textContent.trim())) === '上传封面');
+
+  /* 保存：改出版社 / 页数 / 出版年 */
+  await page.click('#dEdit'); await sleep(250);
+  await page.evaluate(() => {
+    document.getElementById('edPublisher').value = '南海出版公司（改）';
+    document.getElementById('edPages').value = '368';
+    document.getElementById('edPubDate').value = '2011-07';
+  });
+  await page.click('#dEditSave'); await sleep(350);
+  const afterSave = await page.$eval('#detailPanel', n => n.textContent);
+  ok('W5 保存后详情显示新值', afterSave.indexOf('南海出版公司（改）') > -1 &&
+    afterSave.indexOf('368') > -1 && afterSave.indexOf('2011-07') > -1,
+    afterSave.slice(0, 120));
+  const stored = await page.evaluate(() => {
+    const s = JSON.parse(localStorage.getItem('booklib.v1') || '{}');
+    const b = (s.added || []).find(x => x.id === 'b-1001');
+    return b ? { pub: b.publisher, pages: b.pages, pubDate: b.pubDate, year: b.year } : null;
+  });
+  ok('W6 落盘到 localStorage（含 year 由出版年解出）',
+    !!stored && stored.pub === '南海出版公司（改）' && stored.pages === 368 &&
+    stored.pubDate === '2011-07' && stored.year === 2011, JSON.stringify(stored));
+  await page.keyboard.press('Escape'); await sleep(150);
+
+  /* 刷新后仍在（持久化），随后还原，避免影响后续场景 */
+  await page.reload({ waitUntil: 'load' }); await sleep(600);
+  await page.type('#searchInput', '百年孤独', { delay: 5 }); await sleep(250);
+  await page.click('.grid .card .cover'); await sleep(300);
+  const afterReload = await page.$eval('#detailPanel', n => n.textContent);
+  ok('W7 刷新后编辑结果仍在', afterReload.indexOf('南海出版公司（改）') > -1 &&
+    afterReload.indexOf('2011-07') > -1);
+  await page.click('#dEdit'); await sleep(250);
+  await page.evaluate(() => {
+    document.getElementById('edPublisher').value = '南海出版公司';
+    document.getElementById('edPages').value = '360';
+    document.getElementById('edPubDate').value = '2011-06';
+  });
+  await page.click('#dEditSave'); await sleep(350);
+  ok('W8 还原出厂值成功',
+    (await page.$eval('#detailPanel', n => n.textContent)).indexOf('南海出版公司') > -1);
+  await page.keyboard.press('Escape'); await sleep(150);
+  /* 题材也并入编辑：编辑态下拉选取，随「保存」提交（不即时落盘）。
+     此刻 W7 搜索的「百年孤独」仍留在搜索框、网格正显示该卡，直接按 data-id 点开最稳
+     （否则 page.type 会往旧值上追加成「百年孤独百年孤独」，匹配 0 条） */
+  await page.evaluate(() => {
+    const c = [...document.querySelectorAll('.grid .card')].find(x => x.dataset.id === 'b-1001');
+    if (c) c.querySelector('.cover').click();
+  }); await sleep(300);
+  await page.click('#dEdit'); await sleep(250);
+  ok('W9 编辑态含题材下拉（可点击选取）',
+    !!(await page.$('#edGenre')) &&
+    (await page.$eval('#edGenre', n => n.value)) === '社会科学',
+    await page.$eval('#edGenre', n => n.value));
+  await page.select('#edGenre', '文学小说'); await sleep(150);
+  await page.click('#dEditSave'); await sleep(350);
+  ok('W10 题材随保存提交（回到原题材 → 覆盖层键被删）',
+    (await gmapVal('b-1001')) === null, JSON.stringify(await gmapVal('b-1001')));
+  await page.click('#dEdit'); await sleep(250);
+  await page.select('#edGenre', '社会科学'); await sleep(150);
+  await page.click('#dEditSave'); await sleep(350);
+  ok('W11 再改题材随保存提交', (await gmapVal('b-1001')) === '社会科学',
+    JSON.stringify(await gmapVal('b-1001')));
+  await page.keyboard.press('Escape'); await sleep(150);
+  await page.evaluate(() => {
+    const i = document.getElementById('searchInput');
+    i.value = ''; i.dispatchEvent(new Event('input'));
+  }); await sleep(150);
+
   /* ---------- 场景 I/J：布局调整 + 按钮文案 ---------- */
   const addInFilter = await page.$eval('#btnAdd', n => !!n.closest('.filterrow'));
   ok('I1 添加图书按钮在筛选行', addInFilter);
