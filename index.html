@@ -243,12 +243,6 @@
   .d-meta .m-row { display: flex; gap: 12px; }
   .d-meta .m-label { flex: 0 0 56px; font-size: 12px; line-height: 20px; color: var(--assist); }
   .d-meta .m-value { flex: 1; font-size: 13px; line-height: 20px; color: var(--ink); word-break: break-all; }
-  /* 题材下拉：外观与 m-value 文本完全一致，不画任何边框（hover/focus 也不浮出下划线） */
-  .d-meta .m-select { flex: 1; min-width: 0; box-sizing: border-box; padding: 0;
-    border: 0; border-radius: 0; background: transparent;
-    font: inherit; font-size: 13px; line-height: 20px; color: var(--ink); cursor: pointer;
-    -webkit-appearance: none; appearance: none; }
-  .d-meta .m-select:focus { outline: none; }
   .d-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
   .d-head h2 { flex: 1; min-width: 0; }
   .d-acts { display: flex; gap: 14px; flex: 0 0 auto; }
@@ -257,7 +251,7 @@
   .d-linkish.confirm { font-weight: 500; text-decoration: underline; }
   /* 详情「编辑」态（2026-12-06）：右侧换成表单，字段与查看态一一对应。
      封面保留在左但不做豆瓣跳转（编辑时误触跳走会丢未保存的输入）。
-     题材仍用查看态那个无边框下拉（id=dGenre），改动即时落盘；保存只提交文本字段。 */
+     题材候选 = 字典 ∪ 书里出现过的题材 ∪ 当前值，首项「未分类」；查看态题材是纯文本。 */
   .d-form { display: flex; flex-direction: column; gap: 8px; }
   .d-form .m-row { display: flex; gap: 12px; align-items: center; }
   .d-form .m-label { flex: 0 0 56px; font-size: 12px; line-height: 20px; color: var(--assist); }
@@ -279,9 +273,9 @@
     background: #fff; border: 1px solid var(--line); border-radius: 12px;
     box-shadow: 0 12px 32px rgba(0, 0, 0, 0.14); box-sizing: border-box; }
   .d-combo-opt { flex: 0 0 auto; height: 32px; line-height: 32px; padding: 0 12px;
-    border-radius: 6px; background: var(--ctrl); font-size: 13px; color: var(--ink); cursor: pointer; }
-  .d-combo-opt:hover { background: #ECECED; }
-  .d-combo-opt.selected { background: #E8E8EA; font-weight: 500; }
+    border-radius: 6px; background: #FAFAFB; font-size: 13px; color: var(--ink); cursor: pointer; }
+  .d-combo-opt:hover { background: #F0F0F1; }
+  .d-combo-opt.selected { background: #F0F0F1; font-weight: 500; }
   .d-edit-acts { margin-top: 18px; display: flex; justify-content: flex-end; align-items: center; gap: 16px; }
   .d-edit-acts .btn-solid { height: 32px; padding: 0 16px; }
 
@@ -1944,45 +1938,9 @@
 
     /* ---------- 图书详情弹层 ---------- */
     var detailId = null;
-    /* 题材行：详情弹层里可直接改分类。候选 = 题材字典 ∪ 书里出现过的题材 ∪ 当前值
-       （字典项可能已从「题材管理」里删掉，但书还挂着它，得能原样显示出来）。
-       额外给一个空选项「未分类」——录错分类时可以清回未分类，而不是被迫挑一个。 */
-    function genreRowHTML(b, selId) {
-      selId = selId || 'dGenre';
-      var cur = genreOf(b);
-      var opts = [];
-      allGenres().forEach(function (g) { if (g && opts.indexOf(g) === -1) opts.push(g); });
-      allBooks().forEach(function (x) {
-        var g = genreOf(x);
-        if (g && opts.indexOf(g) === -1) opts.push(g);
-      });
-      if (cur && opts.indexOf(cur) === -1) opts.push(cur);
-      var html = '<option value="">未分类</option>' + opts.map(function (g) {
-        return '<option value="' + esc(g) + '"' + (g === cur ? ' selected' : '') + '>' + esc(g) + '</option>';
-      }).join('');
-      return '<div class="m-row"><span class="m-label">题材</span>' +
-        '<select class="m-select" id="' + selId + '" title="选择题材">' + html + '</select></div>';
-    }
-    function setBookGenre(id, val) {
-      var b = findBook(id);
-      if (!b) return;
-      var cur = genreOf(b);
-      if (val === cur) return;
-      var prev = store.g.map[id];
-      /* ⚠ 清回「未分类」必须写入空串，不能删键：genreOf 在覆盖层缺失时会回落到
-         b.genre，删掉键等于「没改过」，录错分类的书就清不掉了（题材管理的删除
-         逻辑同样写 ""）。反过来，选中的恰好是这本书原本的题材时就不留冗余覆盖。 */
-      if (val && val === (b.genre || "")) delete store.g.map[id];
-      else store.g.map[id] = val;
-      // 存不进去就回滚，否则下拉显示已改、刷新后又变回去
-      if (!saveStore()) {
-        if (prev === undefined) delete store.g.map[id]; else store.g.map[id] = prev;
-        var sel = document.getElementById("dGenre");
-        if (sel) sel.value = cur;
-        return;
-      }
-      renderAll();
-    }
+    /* 题材的候选口径（字典 ∪ 书里出现过的题材 ∪ 当前值，首项「未分类」）
+       现只用于编辑态的自定义下拉 genreComboHTML；查看态题材是纯文本，
+       「点击即改」已于 2026-12-06 按用户要求移除——改题材统一走「编辑」弹层。 */
 
     function openDetail(id) {
       var b = findBook(id);
@@ -2007,7 +1965,8 @@
       var metaHTML = meta.map(function (m) {
         return '<div class="m-row"><span class="m-label">' + m[0] +
           '</span><span class="m-value">' + esc(m[1]) + '</span></div>';
-      }).join('') + genreRowHTML(b);
+      }).join('') + '<div class="m-row"><span class="m-label">题材</span>' +
+        '<span class="m-value">' + esc(genreOf(b) || '—') + '</span></div>';
       var acts = '<button class="d-linkish" id="dUpload" title="选择本地图片作为封面">上传封面</button>' +
         '<input type="file" id="dUploadInput" accept="image/*" hidden>' +
         '<button class="d-linkish" id="dEdit" title="编辑图书信息">编辑</button>' +
@@ -2028,7 +1987,7 @@
     }
     /* 编辑态题材下拉：button + 浮层列表。隐藏域 #edGenre 存当前值，
        saveDetailEdit 的读法（getElementById('edGenre').value）保持不变。
-       候选口径与查看态下拉一致：字典 ∪ 书里出现过的题材 ∪ 当前值，首项「未分类」。 */
+       候选 = 题材字典 ∪ 书里出现过的题材 ∪ 当前值，首项「未分类」。 */
     function genreComboHTML(b) {
       var cur = genreOf(b);
       var opts = [];
@@ -2149,7 +2108,7 @@
       if (t) t.focus();
     }
     /* 保存编辑。校验只有一条（书名非空）；出版年顺手解出 year（详情/排序都读它）。
-       题材不在保存范围：id=dGenre 沿用查看态的即时保存。落盘失败整本回滚。 */
+       题材不在此处提交（编辑态 edGenre 随「保存」一并写入）。落盘失败整本回滚。 */
     function saveDetailEdit() {
       if (!detailId || !document.getElementById('edTitle')) return;
       var b = editableBook(detailId);
@@ -2172,7 +2131,7 @@
       b.binding = g('edBinding') || null;
       b.series = g('edSeries') || null;
       /* 题材随「保存」一并提交（编辑态下拉是 edGenre，不会触发查看态 dGenre 的即时保存）。
-         写入规则与 setBookGenre 一致：清成未分类写空串、恰好是本书原题材就删覆盖层键 */
+         写入规则：清成未分类写空串、恰好是本书原题材就删覆盖层键（避免冗余覆盖） */
       var ge = document.getElementById('edGenre');
       var prevG = store.g.map[detailId];
       var hadG = Object.prototype.hasOwnProperty.call(store.g.map, detailId);
@@ -2292,7 +2251,6 @@
       if (es) { saveDetailEdit(); return; }
     });
     document.getElementById('detailPanel').addEventListener('change', function (e) {
-      if (e.target.id === 'dGenre' && detailId) { setBookGenre(detailId, e.target.value); return; }
       if (e.target.id !== 'dUploadInput' || !detailId) return;
       var f = e.target.files && e.target.files[0];
       if (!f) return;
