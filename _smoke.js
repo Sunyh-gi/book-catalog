@@ -179,6 +179,42 @@ const nav = page => (kind, value) => page.evaluate((k, v) => {
   await page.keyboard.press('Escape'); await sleep(200);
   ok('C6 Esc 关闭弹层', await page.$eval('#statusOverlay', n => n.hidden));
 
+  /* ---------- 场景 C7-C11：第三状态「借阅」（卡片橙点 / 侧栏空心方块） ---------- */
+  await page.click('.grid .card .info'); await sleep(220);
+  const stOpts = await page.$$eval('#statusOverlay .status-opt', els => els.map(e => e.dataset.status));
+  ok('C7 状态弹层含第三项「借阅」', stOpts.join(',') === 'owned,pending,borrowed', stOpts.join(','));
+  const dotBg = await page.$$eval('#statusOverlay .status-opt',
+    els => els.map(e => getComputedStyle(e.querySelector('.dot')).backgroundColor));
+  ok('C8 借阅选项圆点为橙色', dotBg[2] === 'rgb(242, 153, 74)', dotBg.join(' | '));
+  await page.click('#statusOverlay .status-opt[data-status="borrowed"]'); await sleep(300);
+  const borDots = await page.$$eval('.grid .dot-borrowed', els => els.length);
+  ok('C9 卡片出现橙色借阅点', borDots === 1, 'got ' + borDots);
+  const metaB = await page.$eval('#pageMeta', n => n.textContent.trim());
+  ok('C10 页头统计含「借阅 1 册」', metaB.indexOf('· 借阅 1 册') > -1, metaB);
+  const navB = await page.evaluate(() => {
+    const it = [...document.querySelectorAll('#nav .nav-item')].find(b => b.dataset.value === 'borrowed');
+    if (!it) return null;
+    const rect = it.querySelector('.nav-icon rect');
+    return {
+      count: it.querySelector('.nav-count').textContent,
+      hollow: !!rect && getComputedStyle(rect).fill === 'none' && !rect.getAttribute('rx'),
+    };
+  });
+  ok('C11 侧栏「借阅」= 空心方块 + 计数 1',
+    !!navB && navB.count === '1' && navB.hollow, JSON.stringify(navB));
+  await goto_('status', 'borrowed'); await sleep(250);
+  ok('C11b 借阅筛选结果 = 1 册',
+    (await page.$$eval('.grid .card', els => els.length)) === 1);
+  ok('C11c 视图标题 = 借阅',
+    (await page.$eval('#pageTitle', n => n.textContent.trim())) === '借阅');
+  /* 还原：改回已购并回到全部视图，供后续场景沿用 10 册/已购 7 的前提 */
+  await page.click('.grid .card .info'); await sleep(220);
+  await page.click('#statusOverlay .status-opt[data-status="owned"]'); await sleep(300);
+  await goto_('all', ''); await sleep(200);
+  ok('C11d 还原后统计不含借阅（未购仍 3 册）',
+    (await page.$eval('#pageMeta', n => n.textContent.trim())) === '共 10 册 · 已购 7 册 · 未购 3 册',
+    await page.$eval('#pageMeta', n => n.textContent.trim()));
+
   /* ---------- 场景 D：添加图书 ---------- */
   await page.click('#btnAdd'); await sleep(250);
   ok('D1 添加弹层打开', await page.$eval('#addOverlay', n => !n.hidden));
