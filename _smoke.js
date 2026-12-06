@@ -261,13 +261,8 @@ const nav = page => (kind, value) => page.evaluate((k, v) => {
     i.value = ''; i.dispatchEvent(new Event('input'));
   }); await sleep(150);
 
-  /* ---------- 场景 N：变更图书题材分类（详情弹层下拉） ---------- */
-  const genreCount = k => page.evaluate(key => {
-    const b = [...document.querySelectorAll('#nav .nav-item')]
-      .find(x => x.dataset.kind === 'genre' && x.dataset.value === key);
-    return b ? +b.querySelector('.nav-count').textContent : -1;
-  }, k);
-  /* 覆盖层里有没有这本书的键、值是什么（null = 没有该键）——题材覆盖的真实落点 */
+  /* ---------- 场景 N：查看态题材为纯文本（「点击即改」已移除，改题材统一走编辑弹层） ----------
+     覆盖层里有没有这本书的键、值是什么（null = 没有该键）——题材覆盖的真实落点（W 场景复用） */
   const gmapVal = id => page.evaluate(k => {
     const s = JSON.parse(localStorage.getItem('booklib.v1') || '{}');
     const m = (s.g && s.g.map) || {};
@@ -276,39 +271,12 @@ const nav = page => (kind, value) => page.evaluate((k, v) => {
 
   await page.type('#searchInput', '百年孤独', { delay: 5 }); await sleep(250);
   await page.click('.grid .card .cover'); await sleep(300);
-  ok('N1 详情有题材下拉且显示当前分类',
-    (await page.$eval('#dGenre', n => n.value)) === '文学小说',
-    await page.$eval('#dGenre', n => n.value));
-  const gopts = await page.$$eval('#dGenre option', els => els.map(e => e.value));
-  ok('N2 候选 = 未分类 + 全部题材',
-    gopts[0] === '' && gopts.indexOf('文学小说') > -1 && gopts.indexOf('经济管理') > -1,
-    JSON.stringify(gopts));
-
-  const socBefore = await genreCount('社会科学');
-  await page.select('#dGenre', '社会科学'); await sleep(300);
-  ok('N3 改分类写入题材覆盖层', (await gmapVal('b-1001')) === '社会科学',
-    JSON.stringify(await gmapVal('b-1001')));
-  ok('N4 侧栏题材计数随之 +1', (await genreCount('社会科学')) === socBefore + 1,
-    socBefore + ' -> ' + (await genreCount('社会科学')));
-  ok('N5 下拉保持新分类（详情弹层未被重建）',
-    (await page.$eval('#dGenre', n => n.value)) === '社会科学');
-
-  await page.select('#dGenre', ''); await sleep(300);
-  ok('N6 可清回「未分类」（覆盖层写空串，不回落成原题材）',
-    (await gmapVal('b-1001')) === '', JSON.stringify(await gmapVal('b-1001')));
-  ok('N7 清回未分类后计数复原', (await genreCount('社会科学')) === socBefore,
-    'got ' + (await genreCount('社会科学')));
-
-  await page.select('#dGenre', '文学小说'); await sleep(300);
-  ok('N8 改回原题材不留冗余覆盖（覆盖层键被删）',
-    (await gmapVal('b-1001')) === null, JSON.stringify(await gmapVal('b-1001')));
-
-  await page.select('#dGenre', '社会科学'); await sleep(300);
+  ok('N1 详情题材为纯文本（无下拉可选）',
+    (await page.$('#dGenre')) === null &&
+    (await page.$eval('#detailPanel', n => n.textContent)).indexOf('文学小说') > -1);
+  ok('N2 改题材入口只剩「编辑」按钮',
+    (await page.$eval('#detailPanel .d-acts', n => n.textContent)).indexOf('编辑') > -1);
   await page.keyboard.press('Escape'); await sleep(150);
-  await page.reload({ waitUntil: 'load' }); await sleep(500);
-  ok('N9 题材变更持久化（刷新后覆盖层与侧栏计数都在）',
-    (await gmapVal('b-1001')) === '社会科学' && (await genreCount('社会科学')) === socBefore + 1,
-    JSON.stringify([await gmapVal('b-1001'), await genreCount('社会科学')]));
   await page.evaluate(() => {
     const i = document.getElementById('searchInput');
     i.value = ''; i.dispatchEvent(new Event('input'));
@@ -403,7 +371,7 @@ const nav = page => (kind, value) => page.evaluate((k, v) => {
              h: cs.height, hRef: cr.height };
   });
   ok('W9 编辑态题材 = 灰底圆角编辑块（与上方输入框同款），预填当前题材',
-    comboLook.val === '社会科学' && comboLook.text === '社会科学' &&
+    comboLook.val === '文学小说' && comboLook.text === '文学小说' &&
     comboLook.bg === comboLook.bgRef && comboLook.radius === comboLook.radiusRef &&
     comboLook.h === comboLook.hRef, JSON.stringify(comboLook));
   await page.click('#edGenreBtn'); await sleep(250);
@@ -419,28 +387,28 @@ const nav = page => (kind, value) => page.evaluate((k, v) => {
   });
   ok('W9b 点开为圆角灰底选项列表（未分类 + 全部题材，宽度对齐输入块）',
     listLook.open && listLook.n >= 6 && listLook.first === '未分类' &&
-    listLook.optBg === 'rgb(245, 245, 246)' && parseFloat(listLook.optRadius) >= 6 &&
+    listLook.optBg === 'rgb(250, 250, 251)' && parseFloat(listLook.optRadius) >= 6 &&
     parseFloat(listLook.listRadius) >= 10 && listLook.widthOk &&
-    listLook.selected === '社会科学', JSON.stringify(listLook));
+    listLook.selected === '文学小说', JSON.stringify(listLook));
   await page.keyboard.press('Escape'); await sleep(200);
   ok('W9c Esc 只收起下拉，详情仍在',
     (await page.$eval('#edGenreList', n => n.hidden)) &&
     (await page.$eval('#detailOverlay', n => !n.hidden)));
   await page.click('#edGenreBtn'); await sleep(200);
-  await pickGenre('文学小说'); await sleep(200);
+  await pickGenre('社会科学'); await sleep(200);
   ok('W9d 选中后浮层收起、触发块显示新题材',
     (await page.$eval('#edGenreList', n => n.hidden)) &&
-    (await page.$eval('#edGenreBtn', n => n.textContent.trim())) === '文学小说' &&
-    (await page.$eval('#edGenre', n => n.value)) === '文学小说');
+    (await page.$eval('#edGenreBtn', n => n.textContent.trim())) === '社会科学' &&
+    (await page.$eval('#edGenre', n => n.value)) === '社会科学');
   await page.click('#dEditSave'); await sleep(350);
-  ok('W10 题材随保存提交（回到原题材 → 覆盖层键被删）',
-    (await gmapVal('b-1001')) === null, JSON.stringify(await gmapVal('b-1001')));
+  ok('W10 题材随保存提交（改成社会科学 → 覆盖层写入）',
+    (await gmapVal('b-1001')) === '社会科学', JSON.stringify(await gmapVal('b-1001')));
   await page.click('#dEdit'); await sleep(250);
   await page.click('#edGenreBtn'); await sleep(200);
-  await pickGenre('社会科学'); await sleep(200);
+  await pickGenre('文学小说'); await sleep(200);
   await page.click('#dEditSave'); await sleep(350);
-  ok('W11 再改题材随保存提交', (await gmapVal('b-1001')) === '社会科学',
-    JSON.stringify(await gmapVal('b-1001')));
+  ok('W11 改回原题材 → 覆盖层键被删（不留冗余）',
+    (await gmapVal('b-1001')) === null, JSON.stringify(await gmapVal('b-1001')));
   await page.keyboard.press('Escape'); await sleep(150);
   await page.evaluate(() => {
     const i = document.getElementById('searchInput');
@@ -792,22 +760,19 @@ const nav = page => (kind, value) => page.evaluate((k, v) => {
   ok('H10 详情卡显示候选行拆出的副标题', subH === '纪念版', subH);
   const dStyle = await page2.evaluate(() => {
     const m = document.querySelector('#detailPanel .d-meta');
-    const s = document.querySelector('#detailPanel .d-meta .m-select');
     const h = document.querySelector('#detailPanel .d-hairline');
     const v = document.querySelector('#detailPanel .d-meta .m-value');
-    return { gap: getComputedStyle(m).rowGap, sel: getComputedStyle(s).borderBottomStyle,
+    /* 题材行现在是纯文本（与 m-value 同类），量最后一行 .m-value 的高度对齐 */
+    const vals = [...document.querySelectorAll('#detailPanel .d-meta .m-value')];
+    const last = vals[vals.length - 1];
+    return { gap: getComputedStyle(m).rowGap,
              hair: getComputedStyle(h).marginTop,
-             selH: Math.round(s.getBoundingClientRect().height),
-             valH: Math.round(v.getBoundingClientRect().height) };
+             valH: Math.round(v.getBoundingClientRect().height),
+             lastH: Math.round(last.getBoundingClientRect().height),
+             n: vals.length };
   });
-  ok('H11 元数据紧凑 + 题材行与文本行等高', dStyle.gap === '6px' && dStyle.sel === 'none' &&
-    dStyle.hair === '12px' && dStyle.selH === dStyle.valH, JSON.stringify(dStyle));
-  await page2.hover('#detailPanel .d-meta .m-select'); await sleep(200);
-  const selHover = await page2.$eval('#detailPanel .d-meta .m-select', n => {
-    const c = getComputedStyle(n);
-    return c.borderBottomStyle + '/' + c.borderBottomWidth;
-  });
-  ok('H11b 题材下拉悬停/聚焦也不浮出下划线', selHover === 'none/0px', selHover);
+  ok('H11 元数据紧凑 + 题材行与文本行等高（同为纯文本 20px）', dStyle.gap === '6px' &&
+    dStyle.hair === '12px' && dStyle.lastH === dStyle.valH && dStyle.n === 8, JSON.stringify(dStyle));
   await page2.keyboard.press('Escape'); await sleep(200);
   ok('H9 在线路径无 JS 报错', err2.filter(function (e) {
     return e.indexOf('Failed to load resource') === -1;
