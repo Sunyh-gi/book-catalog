@@ -328,7 +328,7 @@ const nav = page => (kind, value) => page.evaluate((k, v) => {
     pub: (document.getElementById('edPublisher') || {}).value || '',
     pages: (document.getElementById('edPages') || {}).value || '',
     coverTag: (document.querySelector('#detailPanel .d-cover') || {}).tagName || '',
-    fields: document.querySelectorAll('#detailPanel .d-form .f-input').length,
+    fields: document.querySelectorAll('#detailPanel .d-form input.f-input').length,   // 题材是 button，不计入文本框
   }));
   ok('W2 进入编辑态：表单预填原有字段',
     pre.hasForm && pre.title === '百年孤独' && pre.pub === '南海出版公司' &&
@@ -390,16 +390,54 @@ const nav = page => (kind, value) => page.evaluate((k, v) => {
     if (c) c.querySelector('.cover').click();
   }); await sleep(300);
   await page.click('#dEdit'); await sleep(250);
-  ok('W9 编辑态含题材下拉（可点击选取）',
-    !!(await page.$('#edGenre')) &&
-    (await page.$eval('#edGenre', n => n.value)) === '社会科学',
-    await page.$eval('#edGenre', n => n.value));
-  await page.select('#edGenre', '文学小说'); await sleep(150);
+  const pickGenre = name => page.evaluate(n => {
+    const o = [...document.querySelectorAll('#edGenreList .d-combo-opt')].find(x => x.textContent.trim() === n);
+    if (o) o.click();
+  }, name);
+  const comboLook = await page.evaluate(() => {
+    const b = document.getElementById('edGenreBtn'), ref = document.getElementById('edPublisher');
+    const cs = getComputedStyle(b), cr = getComputedStyle(ref);
+    return { val: document.getElementById('edGenre').value, text: b.textContent.trim(),
+             bg: cs.backgroundColor, bgRef: cr.backgroundColor,
+             radius: cs.borderTopLeftRadius, radiusRef: cr.borderTopLeftRadius,
+             h: cs.height, hRef: cr.height };
+  });
+  ok('W9 编辑态题材 = 灰底圆角编辑块（与上方输入框同款），预填当前题材',
+    comboLook.val === '社会科学' && comboLook.text === '社会科学' &&
+    comboLook.bg === comboLook.bgRef && comboLook.radius === comboLook.radiusRef &&
+    comboLook.h === comboLook.hRef, JSON.stringify(comboLook));
+  await page.click('#edGenreBtn'); await sleep(250);
+  const listLook = await page.evaluate(() => {
+    const l = document.getElementById('edGenreList');
+    const o = l.querySelector('.d-combo-opt'), cs = getComputedStyle(o);
+    const lr = l.getBoundingClientRect(), br = document.getElementById('edGenreBtn').getBoundingClientRect();
+    return { open: !l.hidden, n: l.querySelectorAll('.d-combo-opt').length,
+             first: o.textContent.trim(), optBg: cs.backgroundColor, optRadius: cs.borderTopLeftRadius,
+             gapOk: cs.marginTop === '0px', listRadius: getComputedStyle(l).borderTopLeftRadius,
+             widthOk: Math.abs(lr.width - br.width) < 1,
+             selected: (l.querySelector('.d-combo-opt.selected') || {}).textContent };
+  });
+  ok('W9b 点开为圆角灰底选项列表（未分类 + 全部题材，宽度对齐输入块）',
+    listLook.open && listLook.n >= 6 && listLook.first === '未分类' &&
+    listLook.optBg === 'rgb(245, 245, 246)' && parseFloat(listLook.optRadius) >= 6 &&
+    parseFloat(listLook.listRadius) >= 10 && listLook.widthOk &&
+    listLook.selected === '社会科学', JSON.stringify(listLook));
+  await page.keyboard.press('Escape'); await sleep(200);
+  ok('W9c Esc 只收起下拉，详情仍在',
+    (await page.$eval('#edGenreList', n => n.hidden)) &&
+    (await page.$eval('#detailOverlay', n => !n.hidden)));
+  await page.click('#edGenreBtn'); await sleep(200);
+  await pickGenre('文学小说'); await sleep(200);
+  ok('W9d 选中后浮层收起、触发块显示新题材',
+    (await page.$eval('#edGenreList', n => n.hidden)) &&
+    (await page.$eval('#edGenreBtn', n => n.textContent.trim())) === '文学小说' &&
+    (await page.$eval('#edGenre', n => n.value)) === '文学小说');
   await page.click('#dEditSave'); await sleep(350);
   ok('W10 题材随保存提交（回到原题材 → 覆盖层键被删）',
     (await gmapVal('b-1001')) === null, JSON.stringify(await gmapVal('b-1001')));
   await page.click('#dEdit'); await sleep(250);
-  await page.select('#edGenre', '社会科学'); await sleep(150);
+  await page.click('#edGenreBtn'); await sleep(200);
+  await pickGenre('社会科学'); await sleep(200);
   await page.click('#dEditSave'); await sleep(350);
   ok('W11 再改题材随保存提交', (await gmapVal('b-1001')) === '社会科学',
     JSON.stringify(await gmapVal('b-1001')));
