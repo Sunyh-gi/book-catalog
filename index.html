@@ -255,6 +255,20 @@
   .d-linkish { font-size: 12px; line-height: 20px; color: var(--assist); }
   .d-linkish:hover { text-decoration: underline; }
   .d-linkish.confirm { font-weight: 500; text-decoration: underline; }
+  /* 详情「编辑」态（2026-12-06）：右侧换成表单，字段与查看态一一对应。
+     封面保留在左但不做豆瓣跳转（编辑时误触跳走会丢未保存的输入）。
+     题材仍用查看态那个无边框下拉（id=dGenre），改动即时落盘；保存只提交文本字段。 */
+  .d-form { display: flex; flex-direction: column; gap: 8px; }
+  .d-form .m-row { display: flex; gap: 12px; align-items: center; }
+  .d-form .m-label { flex: 0 0 56px; font-size: 12px; line-height: 20px; color: var(--assist); }
+  .d-form .f-input { flex: 1; min-width: 0; height: 32px; font-size: 13px; }
+  .d-form .m-select { flex: 1; min-width: 0; box-sizing: border-box; padding: 0;
+    border: 0; border-radius: 0; background: transparent;
+    font: inherit; font-size: 13px; line-height: 20px; color: var(--ink); cursor: pointer;
+    -webkit-appearance: none; appearance: none; }
+  .d-form .m-select:focus { outline: none; }
+  .d-edit-acts { margin-top: 18px; display: flex; justify-content: flex-end; align-items: center; gap: 16px; }
+  .d-edit-acts .btn-solid { height: 32px; padding: 0 16px; }
 
   /* ============ 题材管理弹层 ============ */
   .genre-panel { box-sizing: border-box; width: 420px; max-width: calc(100vw - 32px); max-height: 82vh; overflow: auto;
@@ -770,9 +784,13 @@
     }
     function allBooks() {
       var del = store.deleted || [];
-      return (window.BOOKS || []).concat(store.added || []).filter(function (b) {
-        return del.indexOf(b.id) === -1;
-      });
+      var added = store.added || [];
+      var inAdded = {};
+      added.forEach(function (b) { inAdded[b.id] = 1; });
+      /* 同 id 以 added 为准：种子书被「编辑」后会整本复制进 added（books.js 是静态文件），
+         不去重的话网格里会出现两本同名书 */
+      return (window.BOOKS || []).filter(function (b) { return !inAdded[b.id]; })
+        .concat(added).filter(function (b) { return del.indexOf(b.id) === -1; });
     }
     /* 覆盖层只保留「仍然存在的书」：删掉的书留下的 cover / status / g.map 条目都是残留。
        尤其 cover 残留会让 cloudCleanOrphans 把云封面当成「仍被引用」，
@@ -1914,7 +1932,8 @@
     /* 题材行：详情弹层里可直接改分类。候选 = 题材字典 ∪ 书里出现过的题材 ∪ 当前值
        （字典项可能已从「题材管理」里删掉，但书还挂着它，得能原样显示出来）。
        额外给一个空选项「未分类」——录错分类时可以清回未分类，而不是被迫挑一个。 */
-    function genreRowHTML(b) {
+    function genreRowHTML(b, selId) {
+      selId = selId || 'dGenre';
       var cur = genreOf(b);
       var opts = [];
       allGenres().forEach(function (g) { if (g && opts.indexOf(g) === -1) opts.push(g); });
@@ -1927,7 +1946,7 @@
         return '<option value="' + esc(g) + '"' + (g === cur ? ' selected' : '') + '>' + esc(g) + '</option>';
       }).join('');
       return '<div class="m-row"><span class="m-label">题材</span>' +
-        '<select class="m-select" id="dGenre" title="修改这本书的题材分类">' + html + '</select></div>';
+        '<select class="m-select" id="' + selId + '" title="选择题材">' + html + '</select></div>';
     }
     function setBookGenre(id, val) {
       var b = findBook(id);
@@ -1976,6 +1995,7 @@
       }).join('') + genreRowHTML(b);
       var acts = '<button class="d-linkish" id="dUpload" title="选择本地图片作为封面">上传封面</button>' +
         '<input type="file" id="dUploadInput" accept="image/*" hidden>' +
+        '<button class="d-linkish" id="dEdit" title="编辑图书信息">编辑</button>' +
         '<button class="d-linkish" id="dDel">删除</button>';
       document.getElementById('detailPanel').innerHTML =
         '<div class="d-row">' + cover +
@@ -1989,6 +2009,103 @@
     function closeDetail() {
       document.getElementById('detailOverlay').hidden = true;
       detailId = null;
+    }
+    /* 取「可编辑」的那本书：added 里直接改；种子书来自静态 books.js，改不了文件，
+       首次编辑时整本复制进 added（allBooks 同 id 以 added 为准，不会出现两本） */
+    function editableBook(id) {
+      var b = findBook(id);
+      if (!b) return null;
+      var hit = null;
+      (store.added || []).forEach(function (x) { if (x.id === id) hit = x; });
+      if (hit) return hit;
+      var copy = JSON.parse(JSON.stringify(b));
+      store.added = (store.added || []).concat([copy]);
+      return copy;
+    }
+    /* 详情编辑态：右侧整块换成表单。字段 = 查看态列出的全部 + 查看态里被合并/省略的
+       书名、副标题、译者（作者行原本是「作者 / 译者 译」一行）。 */
+    function openDetailEdit(id) {
+      var b = findBook(id);
+      if (!b) return;
+      detailId = id;
+      var cov = coverOf(b);
+      var inner = cov
+        ? '<img src="' + esc(cov) + '" alt="">'
+        : '<span class="cover-ph">封面</span>';
+      var cover = '<div class="d-cover">' + inner + '</div>';
+      function f(label, fid, val, ph) {
+        return '<div class="m-row"><span class="m-label">' + label + '</span>' +
+          '<input class="f-input" id="' + fid + '" type="text" value="' + esc(val || '') + '"' +
+          (ph ? ' placeholder="' + ph + '"' : '') + ' autocomplete="off"></div>';
+      }
+      var rows =
+        f('书名', 'edTitle', b.title) +
+        f('副标题', 'edSubtitle', b.subtitle) +
+        f('作者', 'edAuthor', b.author) +
+        f('译者', 'edTranslator', b.translator) +
+        f('出版社', 'edPublisher', b.publisher) +
+        f('出版年', 'edPubDate', b.pubDate || (b.year ? String(b.year) : ''), '如 2016-08') +
+        f('ISBN', 'edIsbn', b.isbn) +
+        f('页数', 'edPages', b.pages ? String(b.pages) : '') +
+        f('装帧', 'edBinding', b.binding) +
+        f('丛书', 'edSeries', b.series) +
+        genreRowHTML(b, 'edGenre');
+      document.getElementById('detailPanel').innerHTML =
+        '<div class="d-row">' + cover +
+        '<div class="d-info"><div class="d-head"><h2>编辑图书信息</h2></div>' +
+        '<div class="d-hairline"></div>' +
+        '<div class="d-form">' + rows + '</div>' +
+        '<div class="d-edit-acts"><button class="d-linkish" id="dEditCancel">取消</button>' +
+        '<button class="btn-solid" id="dEditSave">保存</button></div>' +
+        '</div></div>';
+      document.getElementById('detailOverlay').hidden = false;
+      var t = document.getElementById('edTitle');
+      if (t) t.focus();
+    }
+    /* 保存编辑。校验只有一条（书名非空）；出版年顺手解出 year（详情/排序都读它）。
+       题材不在保存范围：id=dGenre 沿用查看态的即时保存。落盘失败整本回滚。 */
+    function saveDetailEdit() {
+      if (!detailId || !document.getElementById('edTitle')) return;
+      var b = editableBook(detailId);
+      if (!b) return;
+      var g = function (fid) { var el = document.getElementById(fid); return el ? el.value.trim() : ''; };
+      var title = g('edTitle');
+      if (!title) { alert('书名不能为空'); return; }
+      var snap = JSON.stringify(b);
+      var pubDate = g('edPubDate'), pages = g('edPages').replace(/[^\d]/g, '');
+      b.title = title;
+      b.subtitle = g('edSubtitle') || null;
+      b.author = g('edAuthor');
+      b.translator = g('edTranslator');
+      b.publisher = g('edPublisher');
+      b.pubDate = pubDate || null;
+      var ym = pubDate.match(/^(\d{4})/);
+      if (ym) b.year = parseInt(ym[1], 10);
+      b.isbn = g('edIsbn');
+      b.pages = pages ? parseInt(pages, 10) : null;
+      b.binding = g('edBinding') || null;
+      b.series = g('edSeries') || null;
+      /* 题材随「保存」一并提交（编辑态下拉是 edGenre，不会触发查看态 dGenre 的即时保存）。
+         写入规则与 setBookGenre 一致：清成未分类写空串、恰好是本书原题材就删覆盖层键 */
+      var ge = document.getElementById('edGenre');
+      var prevG = store.g.map[detailId];
+      var hadG = Object.prototype.hasOwnProperty.call(store.g.map, detailId);
+      if (ge) {
+        var gv = ge.value;
+        if (gv !== genreOf(b)) {
+          if (gv && gv === (b.genre || '')) delete store.g.map[detailId];
+          else store.g.map[detailId] = gv;
+        }
+      }
+      if (!saveStore()) {
+        var keep = JSON.parse(snap);
+        Object.keys(b).forEach(function (k) { delete b[k]; });
+        Object.keys(keep).forEach(function (k) { b[k] = keep[k]; });
+        if (hadG) store.g.map[detailId] = prevG; else delete store.g.map[detailId];
+        return;
+      }
+      renderAll();
+      openDetail(detailId);
     }
     function deleteBook(id) {
       store.added = store.added.filter(function (x) { return x.id !== id; });
@@ -2075,6 +2192,12 @@
         if (inp) inp.click();
         return;
       }
+      var ed = e.target.closest('#dEdit');
+      if (ed) { if (detailId) openDetailEdit(detailId); return; }
+      var ec = e.target.closest('#dEditCancel');
+      if (ec) { if (detailId) openDetail(detailId); return; }
+      var es = e.target.closest('#dEditSave');
+      if (es) { saveDetailEdit(); return; }
     });
     document.getElementById('detailPanel').addEventListener('change', function (e) {
       if (e.target.id === 'dGenre' && detailId) { setBookGenre(detailId, e.target.value); return; }
