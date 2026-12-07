@@ -79,7 +79,8 @@
     "b-1794643734371": "borrowed",
     "b-1796484162102": "borrowed",
     "b-1791204055761": "borrowed",
-    "b-1796555406299": "borrowed"
+    "b-1796555406299": "borrowed",
+    "b-1796621915075": "borrowed"
   },
   "added": [
     {
@@ -237,7 +238,7 @@
     {
       "id": "b-1790353985933",
       "title": "S.",
-      "author": "[美] J.J.艾布拉姆斯 / [美] 道格·道斯特",
+      "author": "[美] J.J.艾布拉姆斯",
       "translator": "颜湘如",
       "subtitle": "忒修斯之船",
       "publisher": "中信出版社",
@@ -247,7 +248,7 @@
       "binding": "精装",
       "isbn": "9787508650951",
       "genre": "文学",
-      "series": "",
+      "series": null,
       "status": "pending",
       "addedAt": "2026-09-25",
       "doubanUrl": "https://book.douban.com/subject/26356515/",
@@ -2555,7 +2556,7 @@
     {
       "id": "b-1796470989447",
       "title": "生活与命运",
-      "author": "[俄罗斯] 瓦西里·格罗斯曼",
+      "author": "[俄] 瓦西里·格罗斯曼",
       "translator": "力冈",
       "subtitle": null,
       "publisher": "广西师范大学出版社",
@@ -2565,7 +2566,7 @@
       "binding": "精装",
       "isbn": "9787549567027",
       "genre": "文学",
-      "series": "",
+      "series": null,
       "status": "pending",
       "addedAt": "2026-12-05",
       "doubanUrl": "https://book.douban.com/subject/26394018/",
@@ -2650,7 +2651,7 @@
     {
       "id": "b-1796555406299",
       "title": "气象学与生活（第12版）（修订版）",
-      "author": "[美] 弗雷德里克・K. 鲁特更斯 / 爱德华·J. 塔布克",
+      "author": "[美] 弗雷德里克・K. 鲁特更斯",
       "translator": "陈星 等",
       "subtitle": null,
       "publisher": "电子工业出版社",
@@ -2660,7 +2661,7 @@
       "binding": null,
       "isbn": "9787121438882",
       "genre": "地理",
-      "series": "",
+      "series": null,
       "status": "pending",
       "addedAt": "2026-12-06",
       "doubanUrl": "https://book.douban.com/subject/36076628/",
@@ -2683,6 +2684,25 @@
       "status": "pending",
       "addedAt": "2026-12-06",
       "doubanUrl": "https://book.douban.com/subject/36867002/",
+      "cover": ""
+    },
+    {
+      "id": "b-1796621915075",
+      "title": "地质学与生活",
+      "author": "[美]爱德华·J.塔尔布克",
+      "translator": "李玉龙",
+      "subtitle": "故事背后的地球科学（第13版）",
+      "publisher": "电子工业出版社",
+      "year": 2025,
+      "pubDate": "2025-06",
+      "pages": 652,
+      "binding": null,
+      "isbn": "9787121504587",
+      "genre": "地理",
+      "series": "",
+      "status": "pending",
+      "addedAt": "2026-12-07",
+      "doubanUrl": "https://book.douban.com/subject/37463382/",
       "cover": ""
     }
   ],
@@ -2884,7 +2904,8 @@
     "b-1796482603267": "covers/cloud/b-1796482603267.jpg",
     "b-1796484162102": "covers/cloud/b-1796484162102.jpg",
     "b-1796555406299": "covers/cloud/b-1796555406299.jpg",
-    "b-1796555997648": "covers/cloud/b-1796555997648.jpg"
+    "b-1796555997648": "covers/cloud/b-1796555997648.jpg",
+    "b-1796621915075": "covers/cloud/b-1796621915075.jpg"
   },
-  "savedAt": "2026-12-06T11:20:04.924Z"
+  "savedAt": "2026-12-07T05:38:40.755Z"
 }
