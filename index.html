@@ -2130,7 +2130,7 @@
       b.pages = pages ? parseInt(pages, 10) : null;
       b.binding = g('edBinding') || null;
       b.series = g('edSeries') || null;
-      /* 题材随「保存」一并提交（编辑态下拉是 edGenre，不会触发查看态 dGenre 的即时保存）。
+      /* 题材随「保存」一并提交（编辑态下拉值存独立隐藏域 #edGenre，无即时保存监听）。
          写入规则：清成未分类写空串、恰好是本书原题材就删覆盖层键（避免冗余覆盖） */
       var ge = document.getElementById('edGenre');
       var prevG = store.g.map[detailId];
