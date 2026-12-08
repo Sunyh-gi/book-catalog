@@ -239,7 +239,7 @@
     {
       "id": "b-1790353985933",
       "title": "S.",
-      "author": "[美] J.J.艾布拉姆斯",
+      "author": "[美] J.J.艾布拉姆斯 / [美] 道格·道斯特",
       "translator": "颜湘如",
       "subtitle": "忒修斯之船",
       "publisher": "中信出版社",
@@ -249,7 +249,7 @@
       "binding": "精装",
       "isbn": "9787508650951",
       "genre": "文学",
-      "series": null,
+      "series": "",
       "status": "pending",
       "addedAt": "2026-09-25",
       "doubanUrl": "https://book.douban.com/subject/26356515/",
@@ -2557,7 +2557,7 @@
     {
       "id": "b-1796470989447",
       "title": "生活与命运",
-      "author": "[俄] 瓦西里·格罗斯曼",
+      "author": "[俄罗斯] 瓦西里·格罗斯曼",
       "translator": "力冈",
       "subtitle": null,
       "publisher": "广西师范大学出版社",
@@ -2567,7 +2567,7 @@
       "binding": "精装",
       "isbn": "9787549567027",
       "genre": "文学",
-      "series": null,
+      "series": "",
       "status": "pending",
       "addedAt": "2026-12-05",
       "doubanUrl": "https://book.douban.com/subject/26394018/",
@@ -2724,6 +2724,25 @@
       "addedAt": "2026-12-07",
       "doubanUrl": "https://book.douban.com/subject/35275605/",
       "cover": ""
+    },
+    {
+      "id": "b-1796728793279",
+      "title": "低欲望社会",
+      "author": "[日] 大前研一",
+      "translator": "郭超敏",
+      "subtitle": "人口老龄化的经济危机与破解之道",
+      "publisher": "机械工业出版社",
+      "year": 2018,
+      "pubDate": "2018-07",
+      "pages": 176,
+      "binding": "平装",
+      "isbn": "9787111601258",
+      "genre": "经济",
+      "series": "",
+      "status": "pending",
+      "addedAt": "2026-12-08",
+      "doubanUrl": "https://book.douban.com/subject/30289870/",
+      "cover": ""
     }
   ],
   "g": {
@@ -2735,13 +2754,13 @@
       "历史",
       "地理",
       "旅行",
-      "文化",
-      "卫生",
+      "百科",
+      "健康",
       "文学",
       "家装",
       "园林",
-      "百科",
-      "健康"
+      "文化",
+      "卫生"
     ],
     "map": {
       "b-1790361106462": "历史",
@@ -2788,10 +2807,6 @@
     "b-1790795205361"
   ],
   "cover": {
-    "b-1791389692038": "covers/cloud/b-1791389692038.jpg",
-    "b-1794583688967": "covers/cloud/b-1794583688967.jpg",
-    "b-1796127223796": "covers/cloud/b-1796127223796.jpg",
-    "b-1796470989447": "covers/cloud/b-1796470989447.jpg",
     "b-1790344850085": "covers/cloud/b-1790344850085.jpg",
     "b-1790352597826": "covers/cloud/b-1790352597826.jpg",
     "b-1790353554543": "covers/cloud/b-1790353554543.jpg",
@@ -2926,7 +2941,12 @@
     "b-1796555997648": "covers/cloud/b-1796555997648.jpg",
     "b-1796621915075": "covers/cloud/b-1796621915075.jpg",
     "b-1792659115887": "covers/cloud/b-1792659115887.jpg",
-    "b-1796624498232": "covers/cloud/b-1796624498232.jpg"
+    "b-1796624498232": "covers/cloud/b-1796624498232.jpg",
+    "b-1791389692038": "covers/cloud/b-1791389692038.jpg",
+    "b-1794583688967": "covers/cloud/b-1794583688967.jpg",
+    "b-1796127223796": "covers/cloud/b-1796127223796.jpg",
+    "b-1796470989447": "covers/cloud/b-1796470989447.jpg",
+    "b-1796728793279": "covers/cloud/b-1796728793279.jpg"
   },
-  "savedAt": "2026-12-07T06:26:01.465Z"
+  "savedAt": "2026-12-08T11:19:59.878Z"
 }
