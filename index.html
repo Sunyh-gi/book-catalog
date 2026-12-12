@@ -166,8 +166,8 @@
   .status-opt[data-status="owned"] .dot { border-color: var(--owned); background: var(--owned); }
   /* 「借阅」同理恒为橙点（必须同样排在 .selected 之后） */
   .status-opt[data-status="borrowed"] .dot { border-color: var(--borrowed); background: var(--borrowed); }
-  /* 「电子」弹层口径按用户指定同为橙点（排在 .selected 之后，选中不被刷灰） */
-  .status-opt[data-status="digital"] .dot { border-color: var(--borrowed); background: var(--borrowed); }
+  /* 「电子」恒为蓝点，与卡片蓝点同色（2026-12-12 晚改，排在 .selected 之后） */
+  .status-opt[data-status="digital"] .dot { border-color: var(--digital); background: var(--digital); }
 
   /* 四个可滚动弹层的滚动条口径与 .gridwrap/.nav 一致：彻底不渲染（用户口径：
      「直接删掉，不要隐藏/显出那种」，滚动功能保留）。不处理时经典滚动条的方形
