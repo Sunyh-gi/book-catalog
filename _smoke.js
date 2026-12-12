@@ -186,7 +186,7 @@ const nav = page => (kind, value) => page.evaluate((k, v) => {
   const dotBg = await page.$$eval('#statusOverlay .status-opt',
     els => els.map(e => getComputedStyle(e.querySelector('.dot')).backgroundColor));
   ok('C8 借阅选项圆点为橙色', dotBg[2] === 'rgb(242, 153, 74)', dotBg.join(' | '));
-  ok('C7b 电子选项圆点同为橙色（弹层口径）', dotBg[3] === 'rgb(242, 153, 74)', dotBg.join(' | '));
+  ok('C7b 电子选项圆点为蓝色', dotBg[3] === 'rgb(74, 144, 226)', dotBg.join(' | '));
   await page.click('#statusOverlay .status-opt[data-status="borrowed"]'); await sleep(300);
   const borDots = await page.$$eval('.grid .dot-borrowed', els => els.length);
   ok('C9 卡片出现橙色借阅点', borDots === 1, 'got ' + borDots);
