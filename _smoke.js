@@ -182,10 +182,11 @@ const nav = page => (kind, value) => page.evaluate((k, v) => {
   /* ---------- 场景 C7-C11：第三状态「借阅」（卡片橙点 / 侧栏空心方块） ---------- */
   await page.click('.grid .card .info'); await sleep(220);
   const stOpts = await page.$$eval('#statusOverlay .status-opt', els => els.map(e => e.dataset.status));
-  ok('C7 状态弹层含第三项「借阅」', stOpts.join(',') === 'owned,pending,borrowed', stOpts.join(','));
+  ok('C7 状态弹层含四项（owned/pending/borrowed/digital）', stOpts.join(',') === 'owned,pending,borrowed,digital', stOpts.join(','));
   const dotBg = await page.$$eval('#statusOverlay .status-opt',
     els => els.map(e => getComputedStyle(e.querySelector('.dot')).backgroundColor));
   ok('C8 借阅选项圆点为橙色', dotBg[2] === 'rgb(242, 153, 74)', dotBg.join(' | '));
+  ok('C7b 电子选项圆点同为橙色（弹层口径）', dotBg[3] === 'rgb(242, 153, 74)', dotBg.join(' | '));
   await page.click('#statusOverlay .status-opt[data-status="borrowed"]'); await sleep(300);
   const borDots = await page.$$eval('.grid .dot-borrowed', els => els.length);
   ok('C9 卡片出现橙色借阅点', borDots === 1, 'got ' + borDots);
@@ -212,6 +213,40 @@ const nav = page => (kind, value) => page.evaluate((k, v) => {
   await page.click('#statusOverlay .status-opt[data-status="owned"]'); await sleep(300);
   await goto_('all', ''); await sleep(200);
   ok('C11d 还原后统计不含借阅（未购仍 3 册）',
+    (await page.$eval('#pageMeta', n => n.textContent.trim())) === '共 10 册 · 已购 7 册 · 未购 3 册',
+    await page.$eval('#pageMeta', n => n.textContent.trim()));
+
+  /* ---------- 场景 C12-C15：第四状态「电子」（卡片蓝点 / 侧栏灰色虚线方框） ---------- */
+  await page.click('.grid .card .info'); await sleep(220);
+  await page.click('#statusOverlay .status-opt[data-status="digital"]'); await sleep(300);
+  const digDots = await page.$$eval('.grid .dot-digital', els => els.length);
+  ok('C12 卡片出现蓝色电子点', digDots === 1, 'got ' + digDots);
+  const digColor = await page.$eval('.grid .dot-digital', n => getComputedStyle(n).backgroundColor);
+  ok('C12b 电子点色值 #4A90E2', digColor === 'rgb(74, 144, 226)', digColor);
+  const metaD = await page.$eval('#pageMeta', n => n.textContent.trim());
+  ok('C13 页头统计含「电子 1 册」（已购 6 / 未购 3）',
+    metaD === '共 10 册 · 已购 6 册 · 未购 3 册 · 电子 1 册', metaD);
+  const navD = await page.evaluate(() => {
+    const it = [...document.querySelectorAll('#nav .nav-item')].find(b => b.dataset.value === 'digital');
+    if (!it) return null;
+    const rect = it.querySelector('.nav-icon rect');
+    return {
+      count: it.querySelector('.nav-count').textContent,
+      dashed: !!rect && getComputedStyle(rect).fill === 'none' && !!rect.getAttribute('stroke-dasharray'),
+    };
+  });
+  ok('C14 侧栏「电子」= 灰色虚线方框 + 计数 1',
+    !!navD && navD.count === '1' && navD.dashed, JSON.stringify(navD));
+  await goto_('status', 'digital'); await sleep(250);
+  ok('C14b 电子筛选结果 = 1 册',
+    (await page.$$eval('.grid .card', els => els.length)) === 1);
+  ok('C14c 视图标题 = 电子',
+    (await page.$eval('#pageTitle', n => n.textContent.trim())) === '电子');
+  /* 还原：改回已购，供后续场景沿用 10 册/已购 7 的前提 */
+  await page.click('.grid .card .info'); await sleep(220);
+  await page.click('#statusOverlay .status-opt[data-status="owned"]'); await sleep(300);
+  await goto_('all', ''); await sleep(200);
+  ok('C15 还原后统计回到 10/7/3',
     (await page.$eval('#pageMeta', n => n.textContent.trim())) === '共 10 册 · 已购 7 册 · 未购 3 册',
     await page.$eval('#pageMeta', n => n.textContent.trim()));
 
