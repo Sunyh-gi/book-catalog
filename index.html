@@ -18,6 +18,7 @@
     --solid: #4F4F4F;    /* 实心块 / 按钮 / 导航图标 */
     --owned: #34A853;    /* 已购标记（绿点） */
     --borrowed: #F2994A; /* 借阅标记（橙点） */
+    --digital: #4A90E2;  /* 电子标记（蓝点） */
     --stroke-soft: #E8E8E8;
   }
   html, body { height: 100%; overflow: hidden; }
@@ -129,10 +130,11 @@
   .c-title { font-size: 14px; line-height: 21px; font-weight: 500; color: var(--ink);
     overflow: hidden; text-overflow: ellipsis; }
   /* 已购标记：跟着书名的绿点（2026-10-01 从封面左上角移来，灰 → 绿） */
-  .dot-owned, .dot-borrowed { display: inline-block; width: 6px; height: 6px; margin-left: 6px;
+  .dot-owned, .dot-borrowed, .dot-digital { display: inline-block; width: 6px; height: 6px; margin-left: 6px;
     vertical-align: 0.2em; border-radius: 3px; }
   .dot-owned { background: var(--owned); }
   .dot-borrowed { background: var(--borrowed); }
+  .dot-digital { background: var(--digital); }
   .c-author { margin-top: 5px; font-size: 12px; line-height: 17px; color: var(--assist);
     display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
   .info:hover .c-title { color: #2C2C2C; }
@@ -164,6 +166,8 @@
   .status-opt[data-status="owned"] .dot { border-color: var(--owned); background: var(--owned); }
   /* 「借阅」同理恒为橙点（必须同样排在 .selected 之后） */
   .status-opt[data-status="borrowed"] .dot { border-color: var(--borrowed); background: var(--borrowed); }
+  /* 「电子」弹层口径按用户指定同为橙点（排在 .selected 之后，选中不被刷灰） */
+  .status-opt[data-status="digital"] .dot { border-color: var(--borrowed); background: var(--borrowed); }
 
   /* 四个可滚动弹层的滚动条口径与 .gridwrap/.nav 一致：彻底不渲染（用户口径：
      「直接删掉，不要隐藏/显出那种」，滚动功能保留）。不处理时经典滚动条的方形
@@ -506,6 +510,7 @@
         <button class="status-opt" data-status="owned"><span class="dot"></span>已购</button>
         <button class="status-opt" data-status="pending"><span class="dot"></span>未购</button>
         <button class="status-opt" data-status="borrowed"><span class="dot"></span>借阅</button>
+        <button class="status-opt" data-status="digital"><span class="dot"></span>电子</button>
       </div>
       <p class="panel-hint">点击空白处或按 Esc 取消</p>
     </div>
@@ -633,7 +638,7 @@
     "use strict";
 
     var GENRES = ["文学小说", "历史与人文", "社会科学", "科技与工程", "经济管理"];
-    var STATUS_TEXT = { owned: "已购", pending: "未购", borrowed: "借阅" };
+    var STATUS_TEXT = { owned: "已购", pending: "未购", borrowed: "借阅", digital: "电子" };
     var LS_KEY = "booklib.v1";
 
     var state = { view: { kind: "all", value: "" }, q: "", sort: "pubDate" };
@@ -900,15 +905,16 @@
     }
 
     function counts() {
-      var books = allBooks(), owned = 0, borrowed = 0;
+      var books = allBooks(), owned = 0, borrowed = 0, digital = 0;
       books.forEach(function (b) {
         var st = statusOf(b);
         if (st === "owned") owned++;
         else if (st === "borrowed") borrowed++;
+        else if (st === "digital") digital++;
       });
-      /* 三态各计：pending 不再由「总数 - 已购」倒推，否则借阅会被算进未购 */
-      return { all: books.length, owned: owned, borrowed: borrowed,
-               pending: books.length - owned - borrowed };
+      /* 四态各计：pending 不由「总数 - 已购」倒推，否则借阅/电子会被算进未购 */
+      return { all: books.length, owned: owned, borrowed: borrowed, digital: digital,
+               pending: books.length - owned - borrowed - digital };
     }
     function countBy(key) {
       var m = {};
@@ -939,7 +945,10 @@
         '<circle cx="8" cy="8" r="5.6" stroke="#4F4F4F" stroke-width="1.3"/></svg>',
       /* 借阅 = 空心方块：方正直角，一眼区别于已购（圆+勾）/未购（空心圆） */
       borrowed: '<svg class="nav-icon" viewBox="0 0 16 16" fill="none">' +
-        '<rect x="3.2" y="3.2" width="9.6" height="9.6" stroke="#4F4F4F" stroke-width="1.3"/></svg>'
+        '<rect x="3.2" y="3.2" width="9.6" height="9.6" stroke="#4F4F4F" stroke-width="1.3"/></svg>',
+      /* 电子 = 灰色虚线方框：虚线边区别于借阅实线方块 */
+      digital: '<svg class="nav-icon" viewBox="0 0 16 16" fill="none">' +
+        '<rect x="3.2" y="3.2" width="9.6" height="9.6" stroke="#4F4F4F" stroke-width="1.3" stroke-dasharray="2.6 2"/></svg>'
     };
 
     function navItem(kind, value, label, count, icon) {
@@ -975,6 +984,7 @@
         navItem("status", "owned", "已购", c.owned, ICONS.owned) +
         navItem("status", "pending", "未购", c.pending, ICONS.pending) +
         navItem("status", "borrowed", "借阅", c.borrowed, ICONS.borrowed) +
+        navItem("status", "digital", "电子", c.digital, ICONS.digital) +
         '</div><div class="nav-group"><button class="nav-label nav-label-btn" id="genreManageBtn" title="点击管理题材">题材</button>';
       gset.forEach(function (g) { h += navItem("genre", g, g, gm[g] || 0); });
       h += '</div>';
@@ -996,7 +1006,8 @@
       var meta;
       if (state.view.kind === "all" && !state.q.trim()) {
         meta = "共 " + c.all + " 册 · 已购 " + c.owned + " 册 · 未购 " + c.pending + " 册" +
-          (c.borrowed ? " · 借阅 " + c.borrowed + " 册" : "");
+          (c.borrowed ? " · 借阅 " + c.borrowed + " 册" : "") +
+          (c.digital ? " · 电子 " + c.digital + " 册" : "");
       } else {
         meta = "共 " + n + " 册";
       }
@@ -1013,7 +1024,8 @@
         '<div class="info" data-id="' + esc(b.id) + '" title="点击修改标记">' +
         '<h3 class="c-title">' + esc(b.title) +
         (st === "owned" ? '<span class="dot-owned" title="已购"></span>' : '') +
-        (st === "borrowed" ? '<span class="dot-borrowed" title="借阅"></span>' : '') + '</h3>' +
+        (st === "borrowed" ? '<span class="dot-borrowed" title="借阅"></span>' : '') +
+        (st === "digital" ? '<span class="dot-digital" title="电子"></span>' : '') + '</h3>' +
         '<p class="c-author">' + esc(b.author) + '</p>' +
         '</div></article>';
     }
