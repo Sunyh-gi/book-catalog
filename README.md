@@ -18,4 +18,4 @@
 
 ---
 
-> 书库快照 `data/library.json` 与 `covers/` 在本公开仓库中任何人都能读取。
+> 书库快照 `data/library.json` 与封面 `covers/cloud/` 在本公开仓库中任何人都能读取。
