@@ -6,7 +6,7 @@
  * 3) 数据维护两条路径：
  *    a) 页面「添加图书」→ 搜索豆瓣 → 选择版本 → 加入书库（写 localStorage 覆盖层，
  *       含状态/题材/封面，刷新与重启都在）；
- *    b) 命令行 python _douban_fetch.py merge --new 写回本文件（写前自动备份）。
+ *    b) 命令行 python tools/_douban_fetch.py merge --new 写回本文件（写前自动备份）。
  * 4) schema：id / title / subtitle / author / translator / publisher / year /
  *    pubDate("YYYY-MM") / pages / binding / isbn / genre / series / status /
  *    addedAt / doubanUrl / cover。
