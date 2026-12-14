@@ -1,4 +1,4 @@
-/* 本地 → GitHub Contents API 同步脚本（不落盘 token，从环境变量 GHPAT 或同目录 .gh_token 读取）
+/* 本地 → GitHub Contents API 同步脚本（不落盘 token，从环境变量 GHPAT 或项目根 .gh_token 读取）
  * 用法: node tools/_gh_push.js [--create] [--pages] [--dry-run] [--prune] [--msg "提交说明"]
  *   --create   仓库不存在时创建（public，因为免费账号的 Pages 只对 public 仓开放）
  *   --pages    追加启用 GitHub Pages（main / root）
