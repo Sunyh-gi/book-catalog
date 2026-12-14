@@ -2765,6 +2765,25 @@
       "addedAt": "2026-12-12",
       "doubanUrl": "",
       "cover": ""
+    },
+    {
+      "id": "b-1797249324931",
+      "title": "登山物语",
+      "author": "郭净",
+      "translator": "",
+      "subtitle": null,
+      "publisher": "北京联合出版公司",
+      "year": 2022,
+      "pubDate": "2022-06",
+      "pages": 385,
+      "binding": "平装",
+      "isbn": "9787559657992",
+      "genre": "社科",
+      "series": "雪山书系",
+      "status": "pending",
+      "addedAt": "2026-12-14",
+      "doubanUrl": "https://book.douban.com/subject/35774869/",
+      "cover": ""
     }
   ],
   "g": {
@@ -2888,7 +2907,6 @@
     "b-1790526672738": "covers/cloud/b-1790526672738.jpg",
     "b-1790526774430": "covers/cloud/b-1790526774430.jpg",
     "b-1790526825662": "covers/cloud/b-1790526825662.jpg",
-    "b-1790526881220": "covers/cloud/b-1790526881220.jpg",
     "b-1790527003958": "covers/cloud/b-1790527003958.jpg",
     "b-1790527044593": "covers/cloud/b-1790527044593.jpg",
     "b-1790527259068": "covers/cloud/b-1790527259068.jpg",
@@ -2970,7 +2988,9 @@
     "b-1796621915075": "covers/cloud/b-1796621915075.jpg",
     "b-1792659115887": "covers/cloud/b-1792659115887.jpg",
     "b-1796624498232": "covers/cloud/b-1796624498232.jpg",
-    "b-1797087728419": "covers/cloud/b-1797087728419.jpg"
+    "b-1797087728419": "covers/cloud/b-1797087728419.jpg",
+    "b-1790526881220": "covers/cloud/b-1790526881220.jpg",
+    "b-1797249324931": "covers/cloud/b-1797249324931.jpg"
   },
-  "savedAt": "2026-12-14T11:43:41.897Z"
+  "savedAt": "2026-12-14T11:55:34.540Z"
 }
