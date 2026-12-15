@@ -14,7 +14,7 @@ const crypto = require('crypto');
 
 const ROOT = path.join(__dirname, '..');   /* 工具在 tools/，项目根在上一层 */
 const EDGE = process.env.EDGE_PATH || 'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe';
-/* 冒烟主流程强制豆瓣离线（svc 指向不存在的端口），避免依赖用户是否启动 _douban_server.py；
+/* 冒烟主流程强制豆瓣离线（svc 指向不存在的端口），避免依赖用户是否启动 tools/_douban_server.py；
    在线路径由场景 H 用 mock 服务单独验证 */
 const PAGE_URL = 'file:///' + path.join(ROOT, 'index.html').replace(/\\/g, '/') + '?svc=http://127.0.0.1:59999';
 const MOCK_PORT = 9999;
@@ -1052,10 +1052,13 @@ const nav = page => (kind, value) => page.evaluate((k, v) => {
     localStorage.setItem('booklib.v1', JSON.stringify(d));
     localStorage.setItem('booklib.cloud', JSON.stringify({ key: 'test-key' }));
     localStorage.setItem('booklib.doubancloud', JSON.stringify({ url: 'http://127.0.0.1:9999' }));
-  }, { status: {}, g: { list: null, map: {} }, deleted: [], cover: {},
+  }, { status: {}, g: { list: null, map: {} }, deleted: [],
+    /* b-2003 只有云端路径引用（无原图）→ 锁「未存原图」计数，防止 pathDirect 再被漏算 */
+    cover: { 'b-2003': 'covers/cloud/b-2003.jpg' },
     added: [
       { id: 'b-2001', title: '增量同步测试甲', author: '', cover: '' },
       { id: 'b-2002', title: '增量同步测试乙', author: '', cover: '' },
+      { id: 'b-2003', title: '仅路径封面书', author: '', cover: '' },
     ] });
   await page4.reload({ waitUntil: 'load' });
   await sleep(900);
@@ -1070,6 +1073,8 @@ const nav = page => (kind, value) => page.evaluate((k, v) => {
   const noteU1 = await page4.evaluate(() => document.getElementById('cloudNote').textContent);
   ok('U1b 同步文案含「封面：新传 2 张」（三类计数口径）',
     noteU1.indexOf('封面：新传 2 张') > -1 && noteU1.indexOf('跳过') === -1, noteU1);
+  ok('U1c 三类计数含「未存原图 1 张」（仅云端路径引用也计入总数）',
+    noteU1.indexOf('未存原图 1 张') > -1, noteU1);
   /* U2 内容没变：封面按指纹跳过、library.json 只差 savedAt → 全程零上传 */
   const b2 = { a: putCount('covers/cloud/b-2001.jpg'), b: putCount('covers/cloud/b-2002.jpg'),
     d: putCount('data/library.json') };
