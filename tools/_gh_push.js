@@ -23,7 +23,7 @@ const ROOT = path.join(__dirname, "..");
 const TOKEN = process.env.GHPAT || (function () {
   try { return fs.readFileSync(path.join(ROOT, ".gh_token"), "utf8").trim(); } catch (e) { return ""; }
 })();
-if (!TOKEN) { console.error("缺少 token：请把 classic PAT 写入项目根 .gh_token 文件，或设置 GHPAT 环境变量"); process.exit(2); }
+if (!TOKEN) { console.error("缺少 token：请把 GitHub PAT（Fine-grained，Contents 读写）写入项目根 .gh_token 文件，或设置 GHPAT 环境变量"); process.exit(2); }
 
 const STATIC = [
   "index.html",
