@@ -559,7 +559,7 @@
         <input class="cloud-input" id="cloudKey" type="password" placeholder="填写云端口令" autocomplete="off">
         <p class="cloud-fold" id="cloudFold">▸ 口令是什么 · 说明</p>
         <div class="cloud-steps" id="cloudSteps" hidden>
-          口令在部署 Worker 时设置（本机跑 <b>node _cf_deploy.js --secrets</b> 会生成并打印）。<br>
+          口令在部署 Worker 时设置（本机跑 <b>node tools/_cf_deploy.js --secrets</b> 会生成并打印）。<br>
           GitHub Token 存在云端 Worker 里，<b>不会进浏览器</b>；口令只决定「能不能写这个仓库」。<br>
           填一次即可，存在本机浏览器；换设备再填一次同一个口令。
         </div>
@@ -643,7 +643,7 @@
 
     var state = { view: { kind: "all", value: "" }, q: "", sort: "pubDate" };
     var statusTargetId = null;
-    /* 豆瓣本地代理（_douban_server.py）；页面启动时探测，可用 ?svc= 覆盖地址。
+    /* 豆瓣本地代理（tools/_douban_server.py）；页面启动时探测，可用 ?svc= 覆盖地址。
        localhost 优先（多数代理软件默认 bypass localhost），127.0.0.1 兜底 */
     var DOUBAN_SVC = (function () {
       var m = location.search.match(/[?&]svc=([^&]+)/);
@@ -1070,7 +1070,7 @@
         '<span>本地书库</span><span class="muted">按相关度排序</span>';
       document.getElementById("addResults").innerHTML =
         '<p class="add-empty">输入书名或 ISBN 查重本地书库' +
-        (doubanOnline ? '；点「搜索豆瓣」匹配候选版本。' : '；豆瓣离线（未启动 _douban_server.py），可直接在下方手动录入。') + '</p>';
+        (doubanOnline ? '；点「搜索豆瓣」匹配候选版本。' : '；豆瓣离线（未启动 tools/_douban_server.py），可直接在下方手动录入。') + '</p>';
       var note = document.getElementById("manualNote");
       if (note) note.textContent = "选中豆瓣版本后自动填充以下字段；题材请手动选择";
       document.getElementById("addOverlay").hidden = false;
@@ -1115,7 +1115,7 @@
         document.getElementById("addResults").innerHTML = html +
           '<p class="add-empty">' + (hits.length
             ? '以上为本地已有版本（避免重复入库）。'
-            : '本地书库无匹配，可直接在下方手动录入；启动 _douban_server.py 后可在线匹配豆瓣版本。') + '</p>';
+            : '本地书库无匹配，可直接在下方手动录入；启动 tools/_douban_server.py 后可在线匹配豆瓣版本。') + '</p>';
         return;
       }
       // 2) 豆瓣候选（防连点：请求期间禁用按钮）
@@ -1582,7 +1582,7 @@
       var msg = "";
       try { msg = (JSON.parse(body) || {}).error || ""; } catch (e) {}
       if (status === 401) return "口令不对（或云端 Worker 还没配 BOOK_KEY）—— 到「云同步」里重填一次";
-      if (status === 503) return "云端 Worker 还没配 GH_PAT：在本机跑一次 node _cf_deploy.js --secrets";
+      if (status === 503) return "云端 Worker 还没配 GH_PAT：在本机跑一次 node tools/_cf_deploy.js --secrets";
       return "云端写入失败 HTTP " + status + (msg ? "：" + msg : "");
     }
     /* /gh/file 的 PUT 由 Worker 内部「读 sha → 写 → 撞锁重试」，页面只发一次请求。
@@ -1811,6 +1811,7 @@
         cover: {}, savedAt: new Date().toISOString()
       };
       var jobs = [];
+      var failed = [], skipped = 0, newly = 0, pathDirect = 0, cloudListing = null;
       /* 封面可能有两处：IDB（dataURL）与 store.cover（路径）。按并集走，两边都不漏 */
       var covIds = {};
       Object.keys(store.cover || {}).forEach(function (bid) { covIds[bid] = 1; });
@@ -1825,7 +1826,6 @@
           pathDirect++;   // 未存原图（云端路径引用）：不参与指纹比对，也不计入「比对一致」
         }
       });
-      var failed = [], skipped = 0, newly = 0, pathDirect = 0, cloudListing = null;
       /* 先取云端 covers/cloud 目录的 sha 清单再决定传谁：本地对封面字节算 git blob sha，
          与云端一致 = 内容没变 = 跳过。这是增量同步的核心 —— 过去每轮把所有 dataURL 封面
          逐张串行重传（95 张 × 2~3s ≈ 3~5 分钟），哪怕只改了一本书的状态。
