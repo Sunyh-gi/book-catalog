@@ -14,3 +14,6 @@ _douban_cache/
 .workbuddy/
 # 平台加载 Skill 时自动复制进项目的副本目录（可再生、无独有内容，不入库）
 .*-skill-local-*/
+# 某个 AI 客户端的会话任务登记与临时目录（运行时自动生成，可再生，不入库）
+.box-agent/
+.box-agent-scratch/
