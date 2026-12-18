@@ -33,43 +33,43 @@ const FIXTURE = {
   added: [
     { id: "b-1001", title: "百年孤独", author: "[哥伦比亚] 加西亚·马尔克斯", translator: "范晔",
       publisher: "南海出版公司", year: 2011, pubDate: "2011-06", pages: 360, binding: "精装",
-      isbn: "978-7-5442-5399-4", genre: "文学小说", series: "理想国译丛", status: "owned",
+      isbn: "978-7-5442-5399-4", cat1: "社会科学", cat2: "文学", series: "理想国译丛", status: "owned",
       addedAt: "2026-09-21", doubanUrl: "https://book.douban.com/subject/6082808/", cover: "" },
     { id: "b-1002", title: "人类简史", subtitle: "从动物到上帝", author: "[以] 尤瓦尔·赫拉利", translator: "林俊宏",
       publisher: "中信出版社", year: 2014, pubDate: "2014-10", pages: 440, binding: "平装",
-      isbn: "", genre: "历史与人文", series: "新知文库", status: "owned",
+      isbn: "", cat1: "社会科学", cat2: "历史学", series: "新知文库", status: "owned",
       addedAt: "2026-09-20", doubanUrl: "", cover: "" },
     { id: "b-1003", title: "活着", author: "余华", translator: "",
       publisher: "作家出版社", year: 1993, pubDate: "1993-11", pages: 191, binding: "平装",
-      isbn: "", genre: "文学小说", series: "", status: "owned",
+      isbn: "", cat1: "社会科学", cat2: "文学", series: "", status: "owned",
       addedAt: "2026-09-19", doubanUrl: "", cover: "" },
     { id: "b-1004", title: "万历十五年", author: "[美] 黄仁宇", translator: "",
       publisher: "生活·读书·新知三联书店", year: 1997, pubDate: "1997-05", pages: 320, binding: "平装",
-      isbn: "", genre: "历史与人文", series: "甲骨文丛书", status: "owned",
+      isbn: "", cat1: "社会科学", cat2: "历史学", series: "甲骨文丛书", status: "owned",
       addedAt: "2026-09-18", doubanUrl: "", cover: "" },
     { id: "b-1005", title: "挪威的森林", author: "[日] 村上春树", translator: "林少华",
       publisher: "上海译文出版社", year: 2007, pubDate: "2007-09", pages: 380, binding: "平装",
-      isbn: "", genre: "文学小说", series: "", status: "pending",
+      isbn: "", cat1: "社会科学", cat2: "文学", series: "", status: "pending",
       addedAt: "2026-09-17", doubanUrl: "", cover: "" },
     { id: "b-1006", title: "三体", author: "刘慈欣", translator: "",
       publisher: "重庆出版社", year: 2008, pubDate: "2008-01", pages: 302, binding: "平装",
-      isbn: "", genre: "文学小说", series: "", status: "owned",
+      isbn: "", cat1: "社会科学", cat2: "文学", series: "", status: "owned",
       addedAt: "2026-09-16", doubanUrl: "", cover: "" },
     { id: "b-1007", title: "乡土中国", author: "费孝通", translator: "",
       publisher: "北京大学出版社", year: 2012, pubDate: "2012-10", pages: 130, binding: "平装",
-      isbn: "", genre: "社会科学", series: "汉译世界学术名著", status: "owned",
+      isbn: "", cat1: "社会科学", cat2: "社会学", series: "汉译世界学术名著", status: "owned",
       addedAt: "2026-09-15", doubanUrl: "", cover: "" },
     { id: "b-1008", title: "美的历程", author: "李泽厚", translator: "",
       publisher: "生活·读书·新知三联书店", year: 2009, pubDate: "2009-01", pages: 320, binding: "平装",
-      isbn: "", genre: "历史与人文", series: "", status: "pending",
+      isbn: "", cat1: "社会科学", cat2: "艺术学", series: "", status: "pending",
       addedAt: "2026-09-14", doubanUrl: "", cover: "" },
     { id: "b-1009", title: "枪炮、病菌与钢铁", subtitle: "人类社会的命运", author: "[美] 贾雷德·戴蒙德", translator: "",
       publisher: "上海译文出版社", year: 2016, pubDate: "2016-07", pages: 520, binding: "平装",
-      isbn: "", genre: "历史与人文", series: "译文纪实", status: "pending",
+      isbn: "", cat1: "社会科学", cat2: "历史学", series: "译文纪实", status: "pending",
       addedAt: "2026-09-13", doubanUrl: "", cover: "" },
     { id: "b-1010", title: "置身事内", subtitle: "中国政府与经济发展", author: "兰小欢", translator: "",
       publisher: "上海人民出版社", year: 2021, pubDate: "2021-08", pages: 320, binding: "平装",
-      isbn: "", genre: "经济管理", series: "", status: "owned",
+      isbn: "", cat1: "社会科学", cat2: "经济学", series: "", status: "owned",
       addedAt: "2026-09-12", doubanUrl: "", cover: "" }
   ],
   g: { list: null, map: {} },
@@ -81,6 +81,19 @@ const nav = page => (kind, value) => page.evaluate((k, v) => {
     .find(b => b.dataset.kind === k && (b.dataset.value || '') === (v || ''));
   if (btn) btn.click();
 }, kind, value);
+/* 两级分类：先点一级展开（不切视图），再点二级筛选 */
+async function pickCat(page, c1, c2) {
+  await page.evaluate(n => {
+    const item = [...document.querySelectorAll('#nav .nav-cat2')].find(x => x.dataset.cat1 === n);
+    if (!item) {
+      const t = document.querySelector('#nav [data-cat-toggle="' + n + '"]');
+      if (t) t.click();
+    }
+  }, c1);
+  await sleep(150);
+  await nav(page)('category', c1 + '|' + c2);
+  await sleep(150);
+}
 
 (async () => {
   const browser = await puppeteer.launch({
@@ -112,13 +125,13 @@ const nav = page => (kind, value) => page.evaluate((k, v) => {
   const navTexts = await page.$$eval('#nav .nav-item', els => els.map(e => e.textContent.trim()));
   ok('A4 侧栏含 全部/已购/未购', navTexts.some(t => t.indexOf('全部') === 0) &&
     navTexts.some(t => t.indexOf('已购') === 0) && navTexts.some(t => t.indexOf('未购') === 0));
-  /* A5 侧栏分组：顺序固定为 书目总览 → 题材 → 丛书 → 作者，且丛书/作者按名称递增 */
+  /* A5 侧栏分组：顺序固定为 总览 → 分类 → 丛书 → 作者，且丛书/作者按名称递增 */
   const navGroups = await page.$$eval('#nav .nav-group', els => els.map(g => ({
     label: (g.querySelector('.nav-label') || { textContent: '' }).textContent.trim(),
     items: Array.from(g.querySelectorAll('.nav-item .nav-text')).map(e => e.textContent.trim())
   })));
-  ok('A5 侧栏分组顺序 = 书目总览/题材/丛书/作者',
-    navGroups.map(g => g.label).join(',') === '书目总览,题材,丛书,作者',
+  ok('A5 侧栏分组顺序 = 总览/分类/丛书/作者',
+    navGroups.map(g => g.label).join(',') === '总览,分类,丛书,作者',
     'got ' + navGroups.map(g => g.label).join(','));
   const asc = a => a.every((v, i) => i === 0 || a[i - 1].localeCompare(v, 'zh-Hans-CN') <= 0);
   const seriesItems = (navGroups.find(g => g.label === '丛书') || { items: [] }).items;
@@ -145,8 +158,10 @@ const nav = page => (kind, value) => page.evaluate((k, v) => {
   ok('B1 未购视图标题', (await page.$eval('#pageTitle', n => n.textContent.trim())) === '未购');
   ok('B2 未购卡片 = 3', (await page.$$eval('.grid .card', els => els.length)) === 3);
 
-  await goto_('genre', '文学小说'); await sleep(150);
-  ok('B3 题材「文学小说」= 4', (await page.$$eval('.grid .card', els => els.length)) === 4);
+  await pickCat(page, '社会科学', '文学');
+  ok('B3 分类「社会科学 / 文学」= 4', (await page.$$eval('.grid .card', els => els.length)) === 4);
+  await pickCat(page, '社会科学', '历史学');
+  ok('B3b 切二级「历史学」= 3（不需再点一级）', (await page.$$eval('.grid .card', els => els.length)) === 3);
 
   await goto_('series', '理想国译丛'); await sleep(150);
   ok('B4 丛书「理想国译丛」= 1', (await page.$$eval('.grid .card', els => els.length)) === 1);
@@ -253,6 +268,33 @@ const nav = page => (kind, value) => page.evaluate((k, v) => {
   /* ---------- 场景 D：添加图书 ---------- */
   await page.click('#btnAdd'); await sleep(250);
   ok('D1 添加弹层打开', await page.$eval('#addOverlay', n => !n.hidden));
+  const addCat0 = await page.evaluate(() => ({
+    v1: document.getElementById('mCat1').value,
+    v2: document.getElementById('mCat2').value,
+    text: document.querySelector('#mCatBtn .d-combo-text').textContent.trim(),
+  }));
+  ok('D1b 导入图书分类默认为空（显示未分类）',
+    addCat0.v1 === '' && addCat0.v2 === '' && addCat0.text === '未分类', JSON.stringify(addCat0));
+  await page.click('#mCatBtn'); await sleep(250);
+  const addPop0 = await page.evaluate(() => {
+    const pop = document.getElementById('mCatPop');
+    const c2 = pop.querySelector('.cat-col2');
+    const l1 = [...pop.querySelectorAll('.cat1-opt')].map(x => x.dataset.cat1);
+    return { open: !pop.hidden, l1, l2Count: c2.querySelectorAll('.cat2-opt').length, l2Hidden: c2.hidden };
+  });
+  ok('D1c 点开选择器默认只列一级分类（3 类），二级列隐藏',
+    addPop0.open && addPop0.l1.join(',') === '自然科学,社会科学,形式科学' &&
+    addPop0.l2Hidden && addPop0.l2Count === 0, JSON.stringify(addPop0));
+  await page.hover('#mCatPop .cat1-opt[data-cat1="社会科学"]'); await sleep(250);
+  const addPop1 = await page.evaluate(() => {
+    const c2 = document.querySelector('#mCatPop .cat-col2');
+    return { hidden: c2.hidden, opts: [...c2.querySelectorAll('.cat2-opt')].map(x => x.dataset.cat2) };
+  });
+  ok('D1d 悬停一级分类后显示对应二级门类（社会科学 14 个）',
+    !addPop1.hidden && addPop1.opts.length === 14 && addPop1.opts.indexOf('文学') > -1, JSON.stringify(addPop1));
+  await page.keyboard.press('Escape'); await sleep(200);
+  ok('D1e Esc 只收起分类浮层，添加弹层仍在',
+    (await page.$eval('#mCatPop', n => n.hidden)) && (await page.$eval('#addOverlay', n => !n.hidden)));
   await page.type('#addTitle', '测试新书', { delay: 5 });
   await page.click('#btnSearchDouban'); await sleep(250);
   const headTxt = await page.$eval('#addResultHead', n => n.textContent.trim());
@@ -296,20 +338,20 @@ const nav = page => (kind, value) => page.evaluate((k, v) => {
     i.value = ''; i.dispatchEvent(new Event('input'));
   }); await sleep(150);
 
-  /* ---------- 场景 N：查看态题材为纯文本（「点击即改」已移除，改题材统一走编辑弹层） ----------
-     覆盖层里有没有这本书的键、值是什么（null = 没有该键）——题材覆盖的真实落点（W 场景复用） */
-  const gmapVal = id => page.evaluate(k => {
+  /* ---------- 场景 N：查看态分类显示（标签「分类」、两级文本） ---------- */
+  const catVal = id => page.evaluate(k => {
     const s = JSON.parse(localStorage.getItem('booklib.v1') || '{}');
-    const m = (s.g && s.g.map) || {};
-    return Object.prototype.hasOwnProperty.call(m, k) ? m[k] : null;
+    const b = (s.added || []).find(x => x.id === k);
+    return b ? { cat1: b.cat1 || '', cat2: b.cat2 || '' } : null;
   }, id);
 
   await page.type('#searchInput', '百年孤独', { delay: 5 }); await sleep(250);
   await page.click('.grid .card .cover'); await sleep(300);
-  ok('N1 详情题材为纯文本（无下拉可选）',
-    (await page.$('#dGenre')) === null &&
-    (await page.$eval('#detailPanel', n => n.textContent)).indexOf('文学小说') > -1);
-  ok('N2 改题材入口只剩「编辑」按钮',
+  const dCat = await page.$eval('#detailPanel', n => ({ text: n.textContent, k: [...n.querySelectorAll('.m-label')].map(x => x.textContent.trim()) }));
+  ok('N1 详情显示「分类」= 社会科学 / 文学（不再出现题材）',
+    dCat.k.indexOf('分类') > -1 && dCat.k.indexOf('题材') === -1 &&
+    dCat.text.indexOf('社会科学 / 文学') > -1 && (await page.$('#dGenre')) === null, dCat.k.join(','));
+  ok('N2 分类为纯文本，修改统一走「编辑」按钮',
     (await page.$eval('#detailPanel .d-acts', n => n.textContent)).indexOf('编辑') > -1);
   await page.keyboard.press('Escape'); await sleep(150);
   await page.evaluate(() => {
@@ -331,7 +373,7 @@ const nav = page => (kind, value) => page.evaluate((k, v) => {
     pub: (document.getElementById('edPublisher') || {}).value || '',
     pages: (document.getElementById('edPages') || {}).value || '',
     coverTag: (document.querySelector('#detailPanel .d-cover') || {}).tagName || '',
-    fields: document.querySelectorAll('#detailPanel .d-form input.f-input').length,   // 题材是 button，不计入文本框
+    fields: document.querySelectorAll('#detailPanel .d-form input.f-input').length,   // 分类选择器是 button + hidden，不计入文本框
   }));
   ok('W2 进入编辑态：表单预填原有字段',
     pre.hasForm && pre.title === '百年孤独' && pre.pub === '南海出版公司' &&
@@ -385,65 +427,78 @@ const nav = page => (kind, value) => page.evaluate((k, v) => {
   ok('W8 还原出厂值成功',
     (await page.$eval('#detailPanel', n => n.textContent)).indexOf('南海出版公司') > -1);
   await page.keyboard.press('Escape'); await sleep(150);
-  /* 题材也并入编辑：编辑态下拉选取，随「保存」提交（不即时落盘）。
-     此刻 W7 搜索的「百年孤独」仍留在搜索框、网格正显示该卡，直接按 data-id 点开最稳
-     （否则 page.type 会往旧值上追加成「百年孤独百年孤独」，匹配 0 条） */
+  /* 分类也并入编辑：两级选择器（默认只列一级，悬停/点击一级显二级），随「保存」提交 */
   await page.evaluate(() => {
     const c = [...document.querySelectorAll('.grid .card')].find(x => x.dataset.id === 'b-1001');
     if (c) c.querySelector('.cover').click();
   }); await sleep(300);
   await page.click('#dEdit'); await sleep(250);
-  const pickGenre = name => page.evaluate(n => {
-    const o = [...document.querySelectorAll('#edGenreList .d-combo-opt')].find(x => x.textContent.trim() === n);
-    if (o) o.click();
-  }, name);
   const comboLook = await page.evaluate(() => {
-    const b = document.getElementById('edGenreBtn'), ref = document.getElementById('edPublisher');
+    const b = document.getElementById('edCatBtn'), ref = document.getElementById('edPublisher');
     const cs = getComputedStyle(b), cr = getComputedStyle(ref);
-    return { val: document.getElementById('edGenre').value, text: b.textContent.trim(),
+    return { val1: document.getElementById('edCat1').value, val2: document.getElementById('edCat2').value,
+             text: b.querySelector('.d-combo-text').textContent.trim(),
+             isF: b.classList.contains('f-input'),
              bg: cs.backgroundColor, bgRef: cr.backgroundColor,
              radius: cs.borderTopLeftRadius, radiusRef: cr.borderTopLeftRadius,
              h: cs.height, hRef: cr.height };
   });
-  ok('W9 编辑态题材 = 灰底圆角编辑块（与上方输入框同款），预填当前题材',
-    comboLook.val === '文学小说' && comboLook.text === '文学小说' &&
+  ok('W9 编辑态「分类」为编辑块控件（与上方输入框同款），预填当前两级分类',
+    comboLook.val1 === '社会科学' && comboLook.val2 === '文学' &&
+    comboLook.text === '社会科学 / 文学' && comboLook.isF &&
     comboLook.bg === comboLook.bgRef && comboLook.radius === comboLook.radiusRef &&
     comboLook.h === comboLook.hRef, JSON.stringify(comboLook));
-  await page.click('#edGenreBtn'); await sleep(250);
-  const listLook = await page.evaluate(() => {
-    const l = document.getElementById('edGenreList');
-    const o = l.querySelector('.d-combo-opt'), cs = getComputedStyle(o);
-    const lr = l.getBoundingClientRect(), br = document.getElementById('edGenreBtn').getBoundingClientRect();
-    return { open: !l.hidden, n: l.querySelectorAll('.d-combo-opt').length,
-             first: o.textContent.trim(), optBg: cs.backgroundColor, optRadius: cs.borderTopLeftRadius,
-             gapOk: cs.marginTop === '0px', listRadius: getComputedStyle(l).borderTopLeftRadius,
-             widthOk: Math.abs(lr.width - br.width) < 1,
-             selected: (l.querySelector('.d-combo-opt.selected') || {}).textContent };
+  await page.click('#edCatBtn'); await sleep(250);
+  const pop0 = await page.evaluate(() => {
+    const pop = document.getElementById('edCatPop');
+    const c2 = pop.querySelector('.cat-col2');
+    return { open: !pop.hidden,
+             l1: [...pop.querySelectorAll('.cat1-opt')].map(x => x.dataset.cat1),
+             l2Hidden: c2.hidden, l2Count: c2.querySelectorAll('.cat2-opt').length,
+             active: (pop.querySelector('.cat1-opt.active') || {}).dataset ? pop.querySelector('.cat1-opt.active').dataset.cat1 : '' };
   });
-  ok('W9b 点开为圆角灰底选项列表（未分类 + 全部题材，宽度对齐输入块）',
-    listLook.open && listLook.n >= 6 && listLook.first === '未分类' &&
-    listLook.optBg === 'rgb(250, 250, 251)' && parseFloat(listLook.optRadius) >= 6 &&
-    parseFloat(listLook.listRadius) >= 10 && listLook.widthOk &&
-    listLook.selected === '文学小说', JSON.stringify(listLook));
+  ok('W9b 点开默认只弹一级分类（3 项 + 当前一级高亮），二级尚未展开',
+    pop0.open && pop0.l1.join(',') === '自然科学,社会科学,形式科学' &&
+    pop0.l2Hidden && pop0.l2Count === 0 && pop0.active === '社会科学', JSON.stringify(pop0));
+  await page.hover('#edCatPop .cat1-opt[data-cat1="社会科学"]'); await sleep(250);
+  const pop1 = await page.evaluate(() => {
+    const pop = document.getElementById('edCatPop');
+    const c2 = pop.querySelector('.cat-col2');
+    return { hidden: c2.hidden,
+             opts: [...c2.querySelectorAll('.cat2-opt')].map(x => x.dataset.cat2),
+             selected: (c2.querySelector('.cat2-opt.selected') || {}).dataset ?
+               c2.querySelector('.cat2-opt.selected').dataset.cat2 : '' };
+  });
+  ok('W9c 鼠标悬停一级分类 → 展开对应二级（14 个，当前二级高亮）',
+    !pop1.hidden && pop1.opts.length === 14 && pop1.opts.indexOf('文学') > -1 &&
+    pop1.selected === '文学', JSON.stringify(pop1));
   await page.keyboard.press('Escape'); await sleep(200);
-  ok('W9c Esc 只收起下拉，详情仍在',
-    (await page.$eval('#edGenreList', n => n.hidden)) &&
+  ok('W9d Esc 只收起分类浮层，详情仍在',
+    (await page.$eval('#edCatPop', n => n.hidden)) &&
     (await page.$eval('#detailOverlay', n => !n.hidden)));
-  await page.click('#edGenreBtn'); await sleep(200);
-  await pickGenre('社会科学'); await sleep(200);
-  ok('W9d 选中后浮层收起、触发块显示新题材',
-    (await page.$eval('#edGenreList', n => n.hidden)) &&
-    (await page.$eval('#edGenreBtn', n => n.textContent.trim())) === '社会科学' &&
-    (await page.$eval('#edGenre', n => n.value)) === '社会科学');
+  await page.click('#edCatBtn'); await sleep(200);
+  await page.hover('#edCatPop .cat1-opt[data-cat1="社会科学"]'); await sleep(200);
+  await page.click('#edCatPop .cat2-opt[data-cat2="历史学"]'); await sleep(200);
+  const pop2 = await page.evaluate(() => ({
+    hidden: document.getElementById('edCatPop').hidden,
+    text: document.querySelector('#edCatBtn .d-combo-text').textContent.trim(),
+    v1: document.getElementById('edCat1').value, v2: document.getElementById('edCat2').value,
+  }));
+  ok('W9e 点选二级分类后浮层收起、控件显示新分类',
+    pop2.hidden && pop2.text === '社会科学 / 历史学' &&
+    pop2.v1 === '社会科学' && pop2.v2 === '历史学', JSON.stringify(pop2));
   await page.click('#dEditSave'); await sleep(350);
-  ok('W10 题材随保存提交（改成社会科学 → 覆盖层写入）',
-    (await gmapVal('b-1001')) === '社会科学', JSON.stringify(await gmapVal('b-1001')));
+  ok('W10 分类随保存提交（改成 社会科学 / 历史学 → 写入书籍字段）',
+    (await catVal('b-1001')).cat1 === '社会科学' && (await catVal('b-1001')).cat2 === '历史学',
+    JSON.stringify(await catVal('b-1001')));
   await page.click('#dEdit'); await sleep(250);
-  await page.click('#edGenreBtn'); await sleep(200);
-  await pickGenre('文学小说'); await sleep(200);
+  await page.click('#edCatBtn'); await sleep(200);
+  await page.hover('#edCatPop .cat1-opt[data-cat1="社会科学"]'); await sleep(200);
+  await page.click('#edCatPop .cat2-opt[data-cat2="文学"]'); await sleep(200);
   await page.click('#dEditSave'); await sleep(350);
-  ok('W11 改回原题材 → 覆盖层键被删（不留冗余）',
-    (await gmapVal('b-1001')) === null, JSON.stringify(await gmapVal('b-1001')));
+  ok('W11 改回原分类 社会科学 / 文学',
+    (await catVal('b-1001')).cat1 === '社会科学' && (await catVal('b-1001')).cat2 === '文学',
+    JSON.stringify(await catVal('b-1001')));
   await page.keyboard.press('Escape'); await sleep(150);
   await page.evaluate(() => {
     const i = document.getElementById('searchInput');
@@ -468,7 +523,35 @@ const nav = page => (kind, value) => page.evaluate((k, v) => {
   /* ---------- 场景 L：删除功能（详情弹层两段确认） ---------- */
   await page.click('#btnAdd'); await sleep(250);
   await page.type('#mTitle', '待删除的书');
+  await page.click('#mCatBtn'); await sleep(200);
+  await page.evaluate(() => {
+    const o = document.querySelector('#mCatPop .cat1-opt[data-cat1="形式科学"]');
+    if (o) o.click();
+  }); await sleep(200);
+  const lPick = await page.evaluate(() => {
+    const c2 = document.querySelector('#mCatPop .cat-col2');
+    return { hidden: c2.hidden, opts: [...c2.querySelectorAll('.cat2-opt')].map(x => x.dataset.cat2) };
+  });
+  ok('L0 添加表单：点击一级分类同样展开对应二级（形式科学 5 个）',
+    !lPick.hidden && lPick.opts.length === 5 && lPick.opts.indexOf('数学') > -1, JSON.stringify(lPick));
+  await page.click('#mCatPop .cat2-opt[data-cat2="数学"]'); await sleep(200);
+  const lPick2 = await page.evaluate(() => ({
+    text: document.querySelector('#mCatBtn .d-combo-text').textContent.trim(),
+    v1: document.getElementById('mCat1').value, v2: document.getElementById('mCat2').value,
+    popHidden: document.getElementById('mCatPop').hidden,
+  }));
+  ok('L0b 手动选定二级后控件显示 形式科学 / 数学',
+    lPick2.text === '形式科学 / 数学' && lPick2.v1 === '形式科学' &&
+    lPick2.v2 === '数学' && lPick2.popHidden, JSON.stringify(lPick2));
   await page.click('#btnManualAdd'); await sleep(400);
+  const lStored = await page.evaluate(() => {
+    const s = JSON.parse(localStorage.getItem('booklib.v1') || '{}');
+    const b = (s.added || []).find(x => x.title === '待删除的书');
+    return b ? { cat1: b.cat1 || '', cat2: b.cat2 || '', hasGenre: Object.prototype.hasOwnProperty.call(b, 'genre') } : null;
+  });
+  ok('L0c 导入落盘两级分类（cat1/cat2，不写旧 genre）',
+    !!lStored && lStored.cat1 === '形式科学' && lStored.cat2 === '数学' && !lStored.hasGenre,
+    JSON.stringify(lStored));
   await page.type('#searchInput', '待删除'); await sleep(250);
   ok('L1 待删书已入库', (await page.$$eval('.grid .card', els => els.length)) === 1);
   await page.click('.grid .card .cover'); await sleep(300);
@@ -487,24 +570,54 @@ const nav = page => (kind, value) => page.evaluate((k, v) => {
   const metaL5 = await page.$eval('#pageMeta', n => n.textContent.trim());
   ok('L5 删除后总数 = 11', cntL5 === 11, 'cards=' + cntL5 + ' meta=' + metaL5);
 
-  /* ---------- 场景 M：题材管理（增删） ---------- */
-  await page.click('#genreManageBtn'); await sleep(250);
-  ok('M1 题材弹层打开', await page.$eval('#genreOverlay', n => !n.hidden));
-  await page.type('#gNew', '测试题材');
-  await page.click('#btnGenreAdd'); await sleep(250);
-  ok('M2 侧栏出现新题材', (await page.$eval('#nav', n => n.textContent.indexOf('测试题材') > -1)));
+  /* ---------- 场景 M：侧栏两级分类（一级可展开 → 二级筛选 → 未分类） ---------- */
+  const mInit = await page.evaluate(() => {
+    const toggles = [...document.querySelectorAll('#nav [data-cat-toggle]')].map(x => x.dataset.catToggle);
+    const uncat = [...document.querySelectorAll('#nav .nav-item')].find(x => x.dataset.kind === 'uncat');
+    return { toggles, subCount: document.querySelectorAll('#nav .nav-cat2').length,
+             uncatText: uncat ? uncat.textContent.trim() : '' };
+  });
+  ok('M1 分类下只列 3 个一级分类，默认收起；未分类计数 = 1',
+    mInit.toggles.join(',') === '自然科学,社会科学,形式科学' &&
+    mInit.subCount === 0 && /未分类\s*1/.test(mInit.uncatText), JSON.stringify(mInit));
+  await page.evaluate(() => document.querySelector('#nav [data-cat-toggle="社会科学"]').click()); await sleep(200);
+  const mOpen = await page.evaluate(() => {
+    const t = document.querySelector('#nav [data-cat-toggle="社会科学"]');
+    return { expanded: t.getAttribute('aria-expanded'),
+             subs: [...document.querySelectorAll('#nav .nav-cat2')].map(x => x.dataset.cat2),
+             title: document.getElementById('pageTitle').textContent.trim(),
+             cards: document.querySelectorAll('.grid .card').length };
+  });
+  ok('M2 点一级分类只展开二级（14 个），不切换视图',
+    mOpen.expanded === 'true' && mOpen.subs.length === 14 &&
+    mOpen.subs.indexOf('文学') > -1 && mOpen.title === '全部藏书' && mOpen.cards === 11,
+    JSON.stringify({ e: mOpen.expanded, n: mOpen.subs.length, t: mOpen.title, c: mOpen.cards }));
   await page.evaluate(() => {
-    const row = [...document.querySelectorAll('#genreList .genre-row')]
-      .find(r => r.dataset.g === '测试题材');
-    row.querySelector('[data-act="del"]').click();
-  }); await sleep(120);
+    const b = [...document.querySelectorAll('#nav .nav-cat2')].find(x => x.dataset.cat2 === '文学');
+    if (b) b.click();
+  }); await sleep(200);
+  ok('M3 点二级分类「文学」显示对应图书 4 册，标题为 社会科学 / 文学',
+    (await page.$eval('#pageTitle', n => n.textContent.trim())) === '社会科学 / 文学' &&
+    (await page.$$eval('.grid .card', els => els.length)) === 4);
+  await page.evaluate(() => document.querySelector('#nav [data-cat-toggle="自然科学"]').click()); await sleep(200);
   await page.evaluate(() => {
-    const row = [...document.querySelectorAll('#genreList .genre-row')]
-      .find(r => r.dataset.g === '测试题材');
-    row.querySelector('[data-act="del"]').click();
-  }); await sleep(250);
-  ok('M3 删除后侧栏移除', (await page.$eval('#nav', n => n.textContent.indexOf('测试题材') === -1)));
-  await page.click('#btnCloseGenre'); await sleep(150);
+    const b = [...document.querySelectorAll('#nav .nav-cat2')].find(x => x.dataset.cat2 === '物理学');
+    if (b) b.click();
+  }); await sleep(200);
+  ok('M4 切到 自然科学 / 物理学 显示 0 册，标题正确',
+    (await page.$eval('#pageTitle', n => n.textContent.trim())) === '自然科学 / 物理学' &&
+    (await page.$$eval('.grid .card', els => els.length)) === 0);
+  await page.evaluate(() => {
+    const b = [...document.querySelectorAll('#nav .nav-item')].find(x => x.dataset.kind === 'uncat');
+    if (b) b.click();
+  }); await sleep(200);
+  ok('M5 未分类显示 1 册（导入时未选分类的书）',
+    (await page.$eval('#pageTitle', n => n.textContent.trim())) === '未分类' &&
+    (await page.$$eval('.grid .card', els => els.length)) === 1);
+  await page.evaluate(() => document.querySelector('#nav [data-cat-toggle="社会科学"]').click()); await sleep(200);
+  ok('M6 再点一级分类收起其二级',
+    (await page.$eval('#nav [data-cat-toggle="社会科学"]', n => n.getAttribute('aria-expanded'))) === 'false' &&
+    (await page.$$eval('#nav .nav-cat2', els => els.length)) === 5);
 
   /* ---------- 场景 P：删书后的覆盖层收敛（防云封面残留 / 防其他设备复活） ---------- */
   /* 注入两条覆盖层残留：b-1002 的书内映射，以及一本根本不存在的书的映射 */
@@ -797,7 +910,7 @@ const nav = page => (kind, value) => page.evaluate((k, v) => {
     const m = document.querySelector('#detailPanel .d-meta');
     const h = document.querySelector('#detailPanel .d-hairline');
     const v = document.querySelector('#detailPanel .d-meta .m-value');
-    /* 题材行现在是纯文本（与 m-value 同类），量最后一行 .m-value 的高度对齐 */
+    /* 分类行现在是纯文本（与 m-value 同类），量最后一行 .m-value 的高度对齐 */
     const vals = [...document.querySelectorAll('#detailPanel .d-meta .m-value')];
     const last = vals[vals.length - 1];
     return { gap: getComputedStyle(m).rowGap,
@@ -806,7 +919,7 @@ const nav = page => (kind, value) => page.evaluate((k, v) => {
              lastH: Math.round(last.getBoundingClientRect().height),
              n: vals.length };
   });
-  ok('H11 元数据紧凑 + 题材行与文本行等高（同为纯文本 20px）', dStyle.gap === '6px' &&
+  ok('H11 元数据紧凑 + 分类行与文本行等高（同为纯文本 20px）', dStyle.gap === '6px' &&
     dStyle.hair === '12px' && dStyle.lastH === dStyle.valH && dStyle.n === 8, JSON.stringify(dStyle));
   await page2.keyboard.press('Escape'); await sleep(200);
   ok('H9 在线路径无 JS 报错', err2.filter(function (e) {
