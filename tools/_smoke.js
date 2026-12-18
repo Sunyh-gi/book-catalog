@@ -364,6 +364,9 @@ async function pickCat(page, c1, c2) {
     mSubPh: document.getElementById('mSubtitle').getAttribute('placeholder'),
     mPubPh: document.getElementById('mPublisher').getAttribute('placeholder'),
     mYearPh: document.getElementById('mYear').getAttribute('placeholder'),
+    gridCols: getComputedStyle(document.querySelector('#addOverlay .form-grid')).gridTemplateColumns,
+    c1w: document.getElementById('mTitle').getBoundingClientRect().width,
+    c2w: document.getElementById('mSubtitle').getBoundingClientRect().width,
   }));
   ok('D1b 导入图书分类默认为空，占位显示「选择分类」（与其他输入框 placeholder 同款浅灰）',
     addCat0.v1 === '' && addCat0.v2 === '' && addCat0.text === '选择分类' && addCat0.ph,
@@ -372,6 +375,10 @@ async function pickCat(page, c1, c2) {
     addCat0.mTitlePh === '标题（必填）' && addCat0.mSubPh === '副标题（可留空）' &&
     addCat0.mPubPh === '出版社（可留空）' && addCat0.mYearPh === '出版年月，如 2021-01',
     JSON.stringify(addCat0));
+  const cols0 = (addCat0.gridCols || '').split(' ').map(parseFloat);
+  ok('D1b3 手动录入表单两列等宽（1fr 1fr）',
+    cols0.length === 2 && Math.abs(cols0[0] - cols0[1]) < 0.5 && Math.abs(addCat0.c1w - addCat0.c2w) < 0.5,
+    JSON.stringify({ cols: addCat0.gridCols, c1: addCat0.c1w, c2: addCat0.c2w }));
   await page.click('#mCatBtn'); await sleep(250);
   const addPop0 = await page.evaluate(() => {
     const pop = document.getElementById('mCatPop');
