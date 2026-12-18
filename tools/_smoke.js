@@ -359,6 +359,11 @@ async function pickCat(page, c1, c2) {
     gridCols: getComputedStyle(document.querySelector('#addOverlay .form-grid')).gridTemplateColumns,
     c1w: document.getElementById('mTitle').getBoundingClientRect().width,
     c2w: document.getElementById('mSubtitle').getBoundingClientRect().width,
+    sTitleR: document.getElementById('addTitle').getBoundingClientRect().right,
+    sIsbnL: document.getElementById('addIsbn').getBoundingClientRect().left,
+    sIsbnW: document.getElementById('addIsbn').getBoundingClientRect().width,
+    mTitleR: document.getElementById('mTitle').getBoundingClientRect().right,
+    mSubL: document.getElementById('mSubtitle').getBoundingClientRect().left,
   }));
   ok('D1b 导入图书分类默认为空，占位显示「选择分类」（与其他输入框 placeholder 同款浅灰）',
     addCat0.v1 === '' && addCat0.v2 === '' && addCat0.text === '选择分类' && addCat0.ph,
@@ -371,6 +376,10 @@ async function pickCat(page, c1, c2) {
   ok('D1b3 手动录入表单两列等宽（1fr 1fr）',
     cols0.length === 2 && Math.abs(cols0[0] - cols0[1]) < 0.5 && Math.abs(addCat0.c1w - addCat0.c2w) < 0.5,
     JSON.stringify({ cols: addCat0.gridCols, c1: addCat0.c1w, c2: addCat0.c2w }));
+  ok('D1b4 搜索栏书名/ISBN 分界与下方手动录入两列间隙上下对齐',
+    Math.abs(addCat0.sTitleR - addCat0.mTitleR) < 0.5 && Math.abs(addCat0.sIsbnL - addCat0.mSubL) < 0.5 &&
+    addCat0.sIsbnW > 236,
+    JSON.stringify({ sTitleR: addCat0.sTitleR, mTitleR: addCat0.mTitleR, sIsbnL: addCat0.sIsbnL, mSubL: addCat0.mSubL, sIsbnW: addCat0.sIsbnW }));
   await page.click('#mCatBtn'); await sleep(250);
   const addPop0 = await page.evaluate(() => {
     const pop = document.getElementById('mCatPop');
