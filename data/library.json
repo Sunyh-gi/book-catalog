@@ -2946,10 +2946,10 @@
     },
     {
       "id": "b-1796555997648",
-      "title": "《地表系统 : 自然地理学导论》（原书第8版）（第二版）",
+      "title": "地表系统",
       "author": "[美] 罗伯特 W. 克里斯托弗森",
       "translator": "赵景峰",
-      "subtitle": "自然地理学导论》",
+      "subtitle": "自然地理学导论（原书第8版）（第二版）",
       "publisher": "科学出版社",
       "year": 2024,
       "pubDate": "2024-01",
@@ -2957,7 +2957,7 @@
       "binding": "精装",
       "isbn": "9787030763273",
       "genre": "地理",
-      "series": "",
+      "series": null,
       "status": "pending",
       "addedAt": "2026-12-06",
       "doubanUrl": "https://book.douban.com/subject/36867002/",
@@ -3299,5 +3299,5 @@
     "b-1790361106462": "covers/cloud/b-1790361106462.jpg",
     "b-1796121953913": "covers/cloud/b-1796121953913.jpg"
   },
-  "savedAt": "2026-12-18T09:15:10.550Z"
+  "savedAt": "2026-12-18T09:16:02.236Z"
 }
