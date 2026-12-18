@@ -360,13 +360,18 @@ async function pickCat(page, c1, c2) {
     v2: document.getElementById('mCat2').value,
     text: document.querySelector('#mCatBtn .d-combo-text').textContent.trim(),
     ph: document.querySelector('#mCatBtn .d-combo-text').classList.contains('is-placeholder'),
+    mTitlePh: document.getElementById('mTitle').getAttribute('placeholder'),
+    mSubPh: document.getElementById('mSubtitle').getAttribute('placeholder'),
+    mPubPh: document.getElementById('mPublisher').getAttribute('placeholder'),
     mYearPh: document.getElementById('mYear').getAttribute('placeholder'),
   }));
   ok('D1b 导入图书分类默认为空，占位显示「选择分类」（与其他输入框 placeholder 同款浅灰）',
     addCat0.v1 === '' && addCat0.v2 === '' && addCat0.text === '选择分类' && addCat0.ph,
     JSON.stringify(addCat0));
-  ok('D1b2 出版年月输入框占位「出版年月，如 2021-01」',
-    addCat0.mYearPh === '出版年月，如 2021-01', addCat0.mYearPh);
+  ok('D1b2 标题/副标题/出版社/出版年月输入框占位正确',
+    addCat0.mTitlePh === '标题（必填）' && addCat0.mSubPh === '副标题（可留空）' &&
+    addCat0.mPubPh === '出版社（可留空）' && addCat0.mYearPh === '出版年月，如 2021-01',
+    JSON.stringify(addCat0));
   await page.click('#mCatBtn'); await sleep(250);
   const addPop0 = await page.evaluate(() => {
     const pop = document.getElementById('mCatPop');
@@ -392,16 +397,21 @@ async function pickCat(page, c1, c2) {
   const headTxt = await page.$eval('#addResultHead', n => n.textContent.trim());
   ok('D2 本地查重 0 命中', /本地书库 · (匹配到 )?0 个版本/.test(headTxt), headTxt);
   await page.type('#mTitle', '测试新书', { delay: 5 });
+  await page.type('#mSubtitle', '副标题测试', { delay: 5 });
   await page.type('#mAuthor', '测试作者', { delay: 5 });
+  await page.type('#mPublisher', '测试出版社', { delay: 5 });
   await page.type('#mYear', '2020-05', { delay: 5 });
   await page.click('#btnManualAdd'); await sleep(300);
   const newBookYM = await page.evaluate(() => {
     const s = JSON.parse(localStorage.getItem('booklib.v1') || '{}');
     const b = (s.added || []).find(x => x.title === '测试新书');
-    return b ? { year: b.year, pubDate: b.pubDate } : null;
+    return b ? { year: b.year, pubDate: b.pubDate, subtitle: b.subtitle, publisher: b.publisher } : null;
   });
   ok('D2b 手动录入出版年月 2020-05 → 拆分写入 year=2020 / pubDate=2020-05',
     !!newBookYM && newBookYM.year === 2020 && newBookYM.pubDate === '2020-05', JSON.stringify(newBookYM));
+  ok('D2c 手动录入副标题与出版社写入书籍字段',
+    !!newBookYM && newBookYM.subtitle === '副标题测试' && newBookYM.publisher === '测试出版社',
+    JSON.stringify(newBookYM));
   ok('D3 录入后跳到全部视图', (await page.$eval('#pageTitle', n => n.textContent.trim())) === '全部藏书');
   ok('D4 新书出现在网格（全部 11 册）', (await page.$$eval('.grid .card', els => els.length)) === 11);
   await goto_('all', ''); await sleep(200);
@@ -973,12 +983,15 @@ async function pickCat(page, c1, c2) {
   await page2.click('#addResults .db-pick'); await sleep(400);
   const f = await page2.evaluate(() => ({
     t: document.getElementById('mTitle').value,
+    sub: document.getElementById('mSubtitle').value,
     a: document.getElementById('mAuthor').value,
+    pub: document.getElementById('mPublisher').value,
     y: document.getElementById('mYear').value,
     i: document.getElementById('mIsbn').value,
     s: document.getElementById('mSeries').value,
   }));
-  ok('H4 表单自动填充（含出版年月与丛书）', f.t === '百年孤独' && f.a.indexOf('加西亚') > -1 &&
+  ok('H4 表单自动填充（含标题/副标题/出版社/出版年月/丛书）', f.t === '百年孤独' && f.sub === '' &&
+    f.a.indexOf('加西亚') > -1 && f.pub === '南海出版公司' &&
     f.y === '2011-06' && f.i.indexOf('978') === 0 && f.s === '理想国译丛', JSON.stringify(f));
   await page2.click('#btnManualAdd'); await sleep(800);
   ok('H5 录入后跳全部视图', (await page2.$eval('#pageTitle', n => n.textContent.trim())) === '全部藏书');
@@ -1033,6 +1046,12 @@ async function pickCat(page, c1, c2) {
   // 不能用 :nth-child —— 本地查重命中会在候选前面插一行，序号会错位
   const picksH = await page2.$$('#addResults .db-row .db-pick');
   await picksH[1].click(); await sleep(400);
+  const f2 = await page2.evaluate(() => ({
+    sub: document.getElementById('mSubtitle').value,
+    pub: document.getElementById('mPublisher').value,
+  }));
+  ok('H4b 候选行拆出的副标题与出版社自动填入手动表单',
+    f2.sub === '纪念版' && f2.pub === '测试出版社', JSON.stringify(f2));
   await page2.click('#btnManualAdd'); await sleep(800);
   await page2.evaluate(() => {
     const i = document.getElementById('searchInput');
