@@ -141,7 +141,12 @@
   .dot-owned { background: var(--owned); }
   .dot-borrowed { background: var(--borrowed); }
   .dot-digital { background: var(--digital); }
-  .c-author { margin-top: 5px; font-size: 12px; line-height: 17px; color: var(--assist);
+  /* 卡片副标题（2026-12-18 选方案 A）：紧贴书名下方独立一行，最多一行省略；
+     与作者区分：副标题更深（--text）+ 左侧细竖线引导，作者更小更浅（11px / --label） */
+  .c-sub { margin-top: 3px; padding-left: 7px; border-left: 2px solid #D8D8D8;
+    font-size: 12px; line-height: 17px; color: var(--text);
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .c-author { margin-top: 6px; font-size: 11px; line-height: 16px; color: var(--label);
     display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
   .info:hover .c-title { color: #2C2C2C; }
   .empty-tip { padding: 64px 0 32px; text-align: center; font-size: 12px; color: var(--label); }
@@ -1128,6 +1133,7 @@
 
     function cardHTML(b) {
       var st = statusOf(b);
+      var sub = String(b.subtitle || "").trim();
       var cover = coverOf(b)
         ? '<img src="' + esc(coverOf(b)) + '" alt="' + esc(b.title) + '">'
         : '<span class="cover-ph">封面</span>';
@@ -1138,6 +1144,7 @@
         (st === "owned" ? '<span class="dot-owned" title="已购"></span>' : '') +
         (st === "borrowed" ? '<span class="dot-borrowed" title="借阅"></span>' : '') +
         (st === "digital" ? '<span class="dot-digital" title="电子"></span>' : '') + '</h3>' +
+        (sub ? '<p class="c-sub" title="' + esc(sub) + '">' + esc(sub) + '</p>' : '') +
         '<p class="c-author">' + esc(b.author) + '</p>' +
         '</div></article>';
     }
