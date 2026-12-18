@@ -29,14 +29,14 @@ const PAGE_URL = 'file:///' + path.join(ROOT, 'index.html').replace(/\\/g, '/') 
 /* 12 本，标题互不相同 —— 长按那条用例要断言「面板指向的正是被按住的那本」 */
 const TITLES = ['百年孤独', '人类简史', '活着', '置身事内', '波斯札记', '世界小史',
   '城南旧事', '一九八四', '四川', '青海', '魏晋南北朝', '地道风物003'];
-const GENRES = ['文学小说', '历史与人文', '地理', '艺术'];
+const CATS = [['社会科学', '文学'], ['自然科学', '物理学'], ['社会科学', '历史学'], ['社会科学', '社会学']];
 /* ⚠ 上面 12 本最长 8 字，390 档（卡片 110px / 书名 13px）**一行就放得下** ——
    场景 G 要测「书名折行时绿点位置」，必须有本会折行的书，故另加一本 9 字长书名。
    pubDate 取最早 → 默认排序（出版日期新→旧）把它压到最后，不影响首卡用例 */
 const LONG_TITLE_BOOK = {
   id: 'b-2999', title: '地道风物012·火锅', subtitle: '', author: '[中] 中国国家地理', translator: '',
   publisher: '中信出版社', year: 2019, pubDate: '2019-01', pages: 260, binding: '平装', isbn: '',
-  genre: '地理', series: '', status: 'owned', addedAt: '2026-09-21', doubanUrl: '', cover: ''
+  cat1: '社会科学', cat2: '地理学', series: '', status: 'owned', addedAt: '2026-09-21', doubanUrl: '', cover: ''
 };
 const FIXTURE = {
   status: {},
@@ -44,7 +44,7 @@ const FIXTURE = {
     return {
       id: 'b-' + (2001 + i), title: t, subtitle: '', author: '[美] 作者' + (i + 1), translator: '',
       publisher: '南海出版公司', year: 2020, pubDate: '2020-' + String(12 - i).padStart(2, '0'),
-      pages: 300, binding: '平装', isbn: '', genre: GENRES[i % 4], series: '',
+      pages: 300, binding: '平装', isbn: '', cat1: CATS[i % 4][0], cat2: CATS[i % 4][1], series: '',
       status: i % 3 === 0 ? 'pending' : 'owned', addedAt: '2026-09-21', doubanUrl: '', cover: ''
     };
   }).concat([LONG_TITLE_BOOK]),
@@ -116,8 +116,8 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   });
   const reset = async () => {
     await page.evaluate(() => {
-      ['statusOverlay', 'detailOverlay', 'addOverlay', 'genreOverlay', 'cloudOverlay']
-        .forEach(id => { document.getElementById(id).hidden = true; });
+      ['statusOverlay', 'detailOverlay', 'addOverlay', 'cloudOverlay']
+        .forEach(id => { const el = document.getElementById(id); if (el) el.hidden = true; });
       document.body.classList.remove('nav-open');
     });
     await sleep(350);
@@ -135,7 +135,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   const g = await geom();
 
   /* ---------- 场景 A：抽屉边缘滑动 ---------- */
-  console.log('\n[1/7] 场景 A：抽屉边缘滑动');
+  console.log('\n[1/8] 场景 A：抽屉边缘滑动');
   await reset();
   await swipe(10, 400, 240, 400);
   await sleep(320);
@@ -161,7 +161,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   ok('A5 拉不到一半 → 弹回关闭', !s.navOpen, 'navOpen=' + s.navOpen);
 
   /* ---------- 场景 B：卡片长按 ---------- */
-  console.log('\n[2/7] 场景 B：卡片长按');
+  console.log('\n[2/8] 场景 B：卡片长按');
   await reset();
   await tStart(g.card.x, g.card.y);
   await sleep(160);
@@ -184,7 +184,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   ok('B5 短按（120ms）不误触发长按', !s.status, 'statusOverlay=' + s.status);
 
   /* ---------- 场景 C：短按两条老路径未被长按改变 ---------- */
-  console.log('\n[3/7] 场景 C：短按语义回归');
+  console.log('\n[3/8] 场景 C：短按语义回归');
   await reset();
   await tap(g.cover.x, g.cover.y);
   s = await state();
@@ -196,7 +196,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   await reset();
 
   /* ---------- 场景 D：弹层下滑关闭 ---------- */
-  console.log('\n[4/7] 场景 D：弹层下滑关闭');
+  console.log('\n[4/8] 场景 D：弹层下滑关闭');
   const panelTop = sel => page.evaluate(q => Math.round(document.querySelector(q).getBoundingClientRect().top), sel);
   await tap(g.cover.x, g.cover.y);
   await sleep(150);
@@ -250,7 +250,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   await reset();
 
   /* ---------- 场景 E：跟手（拖动过程中实时跟随，不是松手才动） ---------- */
-  console.log('\n[5/7] 场景 E：跟手');
+  console.log('\n[5/8] 场景 E：跟手');
   await reset();
   await tStart(10, 400);
   await tMove(60, 400); await sleep(40);
@@ -291,7 +291,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
      根因是 .c-head 当时是 display:flex、.c-title 作 flex item —— 书名一折行，
      item 宽度就撑满整行，点被顶到最右、还相对整个多行块垂直居中。
      修法 = 点写进 <h3> 内随文字流。这里用 Range 取「末字」的真实矩形来卡位置。 */
-  console.log('\n[6/7] 场景 G：折行书名的已购绿点');
+  console.log('\n[6/8] 场景 G：折行书名的已购绿点');
   const dotRows = await page.evaluate(() => {
     const out = [];
     document.querySelectorAll('.grid .card').forEach(card => {
@@ -326,8 +326,55 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   ok('G3 绿点与末字同行居中（不是整块居中）', badDy.length === 0,
     badDy.map(r => r.title + ' dy=' + Math.round(r.dy)).join(' / '));
 
+  /* ---------- 场景 H：触屏两级分类（手指点一级显示二级 → 点二级选定） ---------- */
+  console.log('\n[7/8] 场景 H：触屏两级分类选择');
+  await reset();
+  await useMobile(390, 844);
+  const tapSel = async sel => {
+    const pt = await page.evaluate(q => {
+      const el = document.querySelector(q);
+      if (!el) return null;
+      el.scrollIntoView({ block: 'center', inline: 'nearest' });
+      return true;
+    }, sel);
+    if (!pt) return false;
+    await sleep(180);
+    const c = await page.evaluate(q => {
+      const el = document.querySelector(q);
+      if (!el || !el.getClientRects().length) return null;
+      const r = el.getBoundingClientRect();
+      return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
+    }, sel);
+    if (!c) return false;
+    await tap(c.x, c.y);
+    await sleep(180);
+    return true;
+  };
+  await tap(g.cover.x, g.cover.y); await sleep(250);
+  ok('H1 触屏点开详情可进入编辑', (await state()).detail && await tapSel('#dEdit'));
+  await sleep(250);
+  ok('H2 触屏点开分类选择器默认只列一级（二级未显示）',
+    await tapSel('#edCatBtn') && await page.evaluate(() => {
+      const pop = document.getElementById('edCatPop');
+      return !!pop && !pop.hidden && pop.querySelectorAll('.cat1-opt').length === 3 &&
+        pop.querySelector('.cat-col2').hidden && pop.querySelectorAll('.cat2-opt').length === 0;
+    }));
+  ok('H3 手指点一级分类 → 显示对应二级分类',
+    await tapSel('#edCatPop .cat1-opt[data-cat1="社会科学"]') && await page.evaluate(() => {
+      const c2 = document.querySelector('#edCatPop .cat-col2');
+      return !c2.hidden && c2.querySelectorAll('.cat2-opt').length === 14;
+    }));
+  ok('H4 手指点二级分类完成选定并收起',
+    await tapSel('#edCatPop .cat2-opt[data-cat2="社会学"]') && await page.evaluate(() => ({
+      popHidden: document.getElementById('edCatPop').hidden,
+      text: document.querySelector('#edCatBtn .d-combo-text').textContent.trim(),
+      v1: document.getElementById('edCat1').value,
+      v2: document.getElementById('edCat2').value,
+    })).then(r => r.popHidden && r.text === '社会科学 / 社会学' && r.v1 === '社会科学' && r.v2 === '社会学'));
+  await reset();
+
   /* ---------- 场景 F：桌面档不受影响 ---------- */
-  console.log('\n[7/7] 场景 F：桌面档不受影响');
+  console.log('\n[8/8] 场景 F：桌面档不受影响');
   await page.setViewport({ width: 1440, height: 900, isMobile: false, hasTouch: false });
   await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
   await sleep(500);
