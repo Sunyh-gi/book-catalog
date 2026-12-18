@@ -286,45 +286,59 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   ok('E3 拉过 96px → 松手后关闭', !s.detail, 'detailOverlay=' + s.detail);
   await reset();
 
-  /* ---------- 场景 G：书名折行时，已购绿点必须紧跟最后一个字 ----------
-     2026-10-01 用户报障（手机截图）：两行的「地道风物012·火锅」绿点跑到卡片最右侧。
-     根因是 .c-head 当时是 display:flex、.c-title 作 flex item —— 书名一折行，
-     item 宽度就撑满整行，点被顶到最右、还相对整个多行块垂直居中。
-     修法 = 点写进 <h3> 内随文字流。这里用 Range 取「末字」的真实矩形来卡位置。 */
-  console.log('\n[6/8] 场景 G：折行书名的已购绿点');
+  /* ---------- 场景 G：书卡底部信息行（作者→豆瓣 logo+评分→状态圆点）与折行书名 ----------
+     2026-12-18 晚书卡定稿：状态圆点不再跟书名，而是放在底部信息行最后、豆瓣信息右侧；
+     整行左对齐、10px、垂直居中。这里同时卡「圆点不随书名折行跑到卡片最右」和
+     「圆点与作者/评分/logo 同一水平线」。 */
+  console.log('\n[6/8] 场景 G：书卡底部信息行与状态圆点');
   const dotRows = await page.evaluate(() => {
     const out = [];
     document.querySelectorAll('.grid .card').forEach(card => {
-      const h3 = card.querySelector('.c-title'), dot = card.querySelector('.dot-owned');
-      if (!h3 || !dot) return;
-      const tn = h3.firstChild;
-      const r = document.createRange();
-      r.setStart(tn, tn.length - 1); r.setEnd(tn, tn.length);
-      const last = r.getBoundingClientRect(), d = dot.getBoundingClientRect(), hb = h3.getBoundingClientRect();
+      const title = card.querySelector('.c-title'), meta = card.querySelector('.c-meta');
+      const dot = meta && meta.querySelector('.dot-owned');
+      if (!title || !meta || !dot) return;
+      const auth = meta.querySelector('.c-author'), db = meta.querySelector('.c-douban');
+      const logo = db && db.querySelector('.db-logo');
+      const tr = title.getBoundingClientRect(), mr = meta.getBoundingClientRect(), dr = dot.getBoundingClientRect();
+      const ar = auth ? auth.getBoundingClientRect() : null, br = db ? db.getBoundingClientRect() : null;
+      const lr = logo ? logo.getBoundingClientRect() : null;
+      const cs = getComputedStyle(meta), mid = dr.top + dr.height / 2;
       out.push({
-        title: tn.data, inH3: h3.contains(dot),
-        lines: hb.height / parseFloat(getComputedStyle(h3).lineHeight),
-        gap: d.left - last.right,
-        dy: (d.top + d.height / 2) - (last.top + last.height / 2),
+        title: title.textContent,
+        inTitle: title.contains(dot),
+        inMeta: meta.contains(dot),
+        last: meta.lastElementChild === dot,
+        prevIsDb: dot.previousElementSibling === db,
+        lines: tr.height / parseFloat(getComputedStyle(title).lineHeight),
+        dotGap: br ? dr.left - br.right : -1,
+        dyAuthor: ar ? mid - (ar.top + ar.height / 2) : 999,
+        dyRating: br ? mid - (br.top + br.height / 2) : 999,
+        dyLogo: lr ? mid - (lr.top + lr.height / 2) : 999,
+        metaJustify: cs.justifyContent, metaAlign: cs.alignItems,
+        dotSize: dr.width,
+        leftAligned: ar ? Math.abs(ar.left - mr.left) : 999,
       });
     });
     return out;
   });
-  /* 先确认夹具真的覆盖到「折行」—— 全是单行的话这条用例等于没测
-     （同 A5 只数分组个数、顺序怎么排都能过的教训） */
+  /* 先确认夹具真的覆盖到「折行」—— 全是单行的话这条用例等于没测 */
   const wrapped = dotRows.filter(r => r.lines >= 1.5);
   ok('G0 夹具含折行书名（用例真覆盖折行）', wrapped.length > 0,
     '折行 ' + wrapped.length + '/' + dotRows.length + ' 本');
-  ok('G1 绿点在书名文字流内（不是并排的兄弟节点）',
-    dotRows.length > 0 && dotRows.every(r => r.inH3),
-    dotRows.filter(r => !r.inH3).map(r => r.title).join('/'));
-  const badGap = dotRows.filter(r => !(r.gap >= 2 && r.gap <= 12));
-  ok('G2 绿点紧跟末字（间距 ≈ 6px，不是卡片最右）', badGap.length === 0,
-    badGap.map(r => r.title + ' gap=' + Math.round(r.gap)).join(' / '));
-  /* 折行时「整块垂直居中」会让 dy ≈ 行高/2 ≈ 9.5px，这里卡 3px */
-  const badDy = dotRows.filter(r => Math.abs(r.dy) > 3);
-  ok('G3 绿点与末字同行居中（不是整块居中）', badDy.length === 0,
-    badDy.map(r => r.title + ' dy=' + Math.round(r.dy)).join(' / '));
+  ok('G1 状态圆点在底部信息行内且排在豆瓣信息之后（不在书名文字流里）',
+    dotRows.length > 0 && dotRows.every(r => !r.inTitle && r.inMeta && r.last && r.prevIsDb),
+    dotRows.filter(r => r.inTitle || !r.inMeta || !r.last || !r.prevIsDb).map(r => r.title).join('/'));
+  const badGap = dotRows.filter(r => !(r.dotGap >= 5 && r.dotGap <= 9));
+  ok('G2 圆点紧跟豆瓣信息（间距 ≈ 7px，不随书名折行跑到最右）', badGap.length === 0,
+    badGap.map(r => r.title + ' gap=' + Math.round(r.dotGap)).join(' / '));
+  const badDy = dotRows.filter(r =>
+    Math.abs(r.dyAuthor) > 1.5 || Math.abs(r.dyRating) > 1.5 || Math.abs(r.dyLogo) > 1.5);
+  ok('G3 圆点与作者/豆瓣评分/logo 视觉同一水平线，整行靠左、圆点 6px',
+    badDy.length === 0 && dotRows.every(r =>
+      (r.metaJustify === 'flex-start' || r.metaJustify === 'flow-start') && r.metaAlign === 'center' &&
+      r.leftAligned <= 1 && r.dotSize === 6),
+    badDy.map(r => r.title + ' dy=' + r.dyAuthor.toFixed(1)).join(' / ') ||
+      (dotRows[0] ? JSON.stringify(dotRows[0]) : '无圆点'));
 
   /* ---------- 场景 H：触屏两级分类（手指点一级显示二级 → 点二级选定） ---------- */
   console.log('\n[7/8] 场景 H：触屏两级分类选择');
