@@ -34,7 +34,8 @@ LABELS = ["作者", "译者", "编者", "出版社", "出品方", "副标题", "
 # 详情解析的「结构版本」。改了 parse_subject 的解析口径就 +1：
 # _douban_cache/<id>.json 有 24h TTL，旧文件里 subtitle 是按老口径解析的（恒为 None），
 # 不主动失效的话，改完代码 24h 内读到的还是旧结果，看起来像「修了没用」。
-PARSE_VERSION = 2
+# v2→v3：parse_subject 新增 rating（豆瓣评分；取不到/暂无评分返回 None）。
+PARSE_VERSION = 3
 
 
 # ---------------- 反爬验证（sec.douban.com 的 PoW 页） ----------------
@@ -165,6 +166,21 @@ def parse_info(block):
     return fields
 
 
+def parse_rating(html):
+    """豆瓣评分：条目页评分节点（未登录页也有 v:average）；无评分/风控页取不到返回 None。
+    统一成一位小数字符串（如 "9.3" / "7.0"），与 Worker /fetch 的 rating 口径一致。"""
+    m = (re.search(r'<strong[^>]*class="[^"]*rating_num[^"]*"[^>]*>(.*?)</strong>', html, re.S)
+         or re.search(r'<strong[^>]*property="v:average"[^>]*>(.*?)</strong>', html, re.S)
+         or re.search(r'property="v:average"[^>]*>\s*([^<]*)<', html, re.S))
+    raw = strip_tags(m.group(1)).strip() if m else ""
+    if not re.match(r"^\d+(?:\.\d+)?$", raw):
+        return None
+    n = float(raw)
+    if not (0 < n <= 10):
+        return None
+    return "%.1f" % n
+
+
 def parse_subject(sid):
     sid = str(sid).strip().rstrip("/")
     if "/" in sid:
@@ -212,6 +228,7 @@ def parse_subject(sid):
         "price": f.get("定价") or None,
         "series": f.get("丛书") or None,
         "isbn": f.get("ISBN") or "",
+        "rating": parse_rating(html),
         "coverUrl": cov.group(1) if cov else None,
     }
 
