@@ -144,6 +144,27 @@ async function pickCat(page, c1, c2) {
   const badgeLeft = await page.$$eval('.grid .badge', els => els.length);
   ok('A7 文字角标已移除（未购无标记）', badgeLeft === 0, 'got ' + badgeLeft);
 
+  /* A8 卡片副标题（方案 A）：副标题独立一行紧贴书名，且与作者样式拉开层次 */
+  const subInfo = await page.evaluate(() => {
+    const cards = [...document.querySelectorAll('.grid .card')].filter(c => c.querySelector('.c-sub'));
+    const c = cards.find(x => x.dataset.id === 'b-1002');
+    if (!c) return { n: cards.length, found: false };
+    const sub = c.querySelector('.c-sub'), auth = c.querySelector('.c-author');
+    const cs = getComputedStyle(sub), ca = getComputedStyle(auth);
+    return { n: cards.length, found: true, text: sub.textContent.trim(), titleAttr: sub.getAttribute('title'),
+      order: [...c.querySelector('.info').children].map(x => x.className).join(','),
+      subSize: cs.fontSize, authSize: ca.fontSize, subColor: cs.color, authColor: ca.color,
+      subBorder: cs.borderLeftWidth, subGap: cs.marginTop, authGap: ca.marginTop };
+  });
+  ok('A8 卡片副标题=独立一行（仅 3 本有副标题，书名→副标题→作者）',
+    subInfo.found && subInfo.n === 3 && subInfo.text === '从动物到上帝' &&
+    subInfo.titleAttr === '从动物到上帝' &&
+    subInfo.order === 'c-title,c-sub,c-author', JSON.stringify(subInfo));
+  ok('A8b 副标题与作者样式有区分（副标题 12px 深灰+左竖线，作者 11px 浅灰）',
+    subInfo.subSize === '12px' && subInfo.authSize === '11px' &&
+    subInfo.subColor !== subInfo.authColor && subInfo.subBorder === '2px' &&
+    parseFloat(subInfo.authGap) > parseFloat(subInfo.subGap), JSON.stringify(subInfo));
+
   const firstTitle = await page.$eval('.grid .card .c-title', n => n.textContent.trim());
   const expectFirst = await page.evaluate(() => {
     const pk = b => b.pubDate ? String(b.pubDate) : (b.year ? b.year + '-00' : '0000-00');
