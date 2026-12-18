@@ -3256,12 +3256,12 @@
       "publisher": "中文大學出版社",
       "year": 2001,
       "pubDate": "2001-08",
-      "pages": null,
-      "binding": null,
+      "pages": 656,
+      "binding": "平装",
       "isbn": "978-9622019881",
       "cat1": "社会科学",
       "cat2": "历史学",
-      "series": "",
+      "series": null,
       "status": "pending",
       "addedAt": "2026-12-18",
       "doubanUrl": "",
@@ -3474,7 +3474,8 @@
     "b-1793430463490": "covers/cloud/b-1793430463490.jpg",
     "b-1790361106462": "covers/cloud/b-1790361106462.jpg",
     "b-1796121953913": "covers/cloud/b-1796121953913.jpg",
-    "b-1797610285187": "covers/cloud/b-1797610285187.jpg"
+    "b-1797610285187": "covers/cloud/b-1797610285187.jpg",
+    "b-1797612544412": "covers/cloud/b-1797612544412.jpg"
   },
-  "savedAt": "2026-12-18T16:49:10.126Z"
+  "savedAt": "2026-12-18T16:50:22.223Z"
 }
