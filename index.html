@@ -128,26 +128,32 @@
   .cover img { max-width: 100%; max-height: 100%; display: block; }
   .cover-ph { font-size: 14px; color: var(--label); align-self: center; }
   .info { margin-top: 10px; cursor: pointer; }
-  /* 书名 + 已购绿点：点写在 <h3> 里、随文字流走，永远紧跟最后一个字（2026-10-01 修）
-     ⚠ 别改回 flex：原先 .c-head 是 flex、.c-title 是 flex item —— 书名一旦折行，
-     item 宽度就撑满整行，点被顶到卡片最右边、还相对整个多行块垂直居中
-     （用户 2026-10-01 手机截图：两行的「地道风物012·火锅」点跑到最右侧）。
-     ⚠ 也别漏 vertical-align：点默认贴基线，挨着中文方块字会明显偏低 */
+  /* 书名（2026-12-18 晚：状态圆点移出书名，改由底部信息行承载） */
   .c-title { font-size: 14px; line-height: 21px; font-weight: 500; color: var(--ink);
     overflow: hidden; text-overflow: ellipsis; }
-  /* 已购标记：跟着书名的绿点（2026-10-01 从封面左上角移来，灰 → 绿） */
-  .dot-owned, .dot-borrowed, .dot-digital { display: inline-block; width: 6px; height: 6px; margin-left: 6px;
-    vertical-align: 0.2em; border-radius: 3px; }
+  /* 状态圆点：6px；已购绿 / 借阅橙 / 电子蓝，未购无标记 */
+  .dot-owned, .dot-borrowed, .dot-digital { display: inline-block; width: 6px; height: 6px;
+    border-radius: 3px; flex: 0 0 6px; }
   .dot-owned { background: var(--owned); }
   .dot-borrowed { background: var(--borrowed); }
   .dot-digital { background: var(--digital); }
-  /* 卡片副标题（2026-12-18 选方案 A）：紧贴书名下方独立一行，最多一行省略；
-     与作者区分：副标题更深（--text）+ 左侧细竖线引导，作者更小更浅（11px / --label） */
-  .c-sub { margin-top: 3px; padding-left: 7px; border-left: 2px solid #D8D8D8;
-    font-size: 12px; line-height: 17px; color: var(--text);
+  /* 卡片副标题（2026-12-18 方案 A，晚版去竖线）：紧贴书名下方独立一行，12px 深灰、无竖线 */
+  .c-sub { margin-top: 3px; font-size: 12px; line-height: 17px; color: #5A5A5A;
     overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .c-author { margin-top: 6px; font-size: 11px; line-height: 16px; color: var(--label);
-    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  /* 底部信息行（2026-12-18 定稿）：左对齐，顺序 作者 → 豆瓣 logo+评分 → 状态圆点；
+     文字 10px、logo 10px、圆点 6px，均按 16px 行盒垂直居中对齐 */
+  .c-meta { margin-top: 6px; display: flex; align-items: center; justify-content: flex-start; gap: 0;
+    min-height: 16px; font-size: 10px; line-height: 16px; color: #939393; }
+  .c-meta .c-author { margin-top: 0; margin-right: 7px; font-size: 10px; line-height: 16px;
+    color: #939393; display: block; white-space: nowrap; overflow: hidden;
+    text-overflow: ellipsis; min-width: 0; }
+  .c-douban { display: inline-flex; align-items: center; gap: 3px; margin-right: 7px;
+    flex: 0 0 auto; color: #939393; font-size: 10px; line-height: 16px; white-space: nowrap; }
+  .c-douban .db-logo { width: 10px; height: 10px; display: block; object-fit: contain; flex: 0 0 10px; }
+  .c-meta .c-author, .c-douban .c-rating { position: relative; top: 0; }
+  .c-douban .c-rating { font-variant-numeric: tabular-nums; min-width: 14px; text-align: left; }
+  /* 无评分占位「  - 」（前两空格、后一空格）短横线比字体中线低约 1px，上移对齐 */
+  .c-douban.unrated .c-rating { min-width: 0; text-align: left; top: -1px; }
   .info:hover .c-title { color: #2C2C2C; }
   .empty-tip { padding: 64px 0 32px; text-align: center; font-size: 12px; color: var(--label); }
   .error-tip { padding: 64px 0 32px; text-align: center; font-size: 13px; color: var(--assist); line-height: 24px; }
@@ -428,7 +434,6 @@
     .topbar h1 { font-size: 18px; line-height: 26px; }
     .info { margin-top: 7px; }
     .c-title { font-size: 13px; line-height: 19px; }
-    .c-author { font-size: 11px; line-height: 15px; margin-top: 3px; }
     .filterrow { flex-wrap: wrap; }
   }
 </style>
@@ -1134,18 +1139,26 @@
     function cardHTML(b) {
       var st = statusOf(b);
       var sub = String(b.subtitle || "").trim();
+      var rating = (b.rating === null || b.rating === undefined) ? "" : String(b.rating).trim();
+      var dot = st === "owned" ? '<span class="dot-owned" title="已购"></span>'
+        : st === "borrowed" ? '<span class="dot-borrowed" title="借阅"></span>'
+        : st === "digital" ? '<span class="dot-digital" title="电子"></span>' : '';
       var cover = coverOf(b)
         ? '<img src="' + esc(coverOf(b)) + '" alt="' + esc(b.title) + '">'
         : '<span class="cover-ph">封面</span>';
+      /* 无评分占位固定为「前两个空格 + 短横线 + 后一个空格」；用不换行空格防 HTML 折叠 */
+      var ratingHtml = rating ? esc(rating) : '\u00A0\u00A0-\u00A0';
       return '<article class="card" data-id="' + esc(b.id) + '">' +
         '<div class="cover">' + cover + '</div>' +
         '<div class="info" data-id="' + esc(b.id) + '" title="点击修改标记">' +
-        '<h3 class="c-title">' + esc(b.title) +
-        (st === "owned" ? '<span class="dot-owned" title="已购"></span>' : '') +
-        (st === "borrowed" ? '<span class="dot-borrowed" title="借阅"></span>' : '') +
-        (st === "digital" ? '<span class="dot-digital" title="电子"></span>' : '') + '</h3>' +
+        '<h3 class="c-title">' + esc(b.title) + '</h3>' +
         (sub ? '<p class="c-sub" title="' + esc(sub) + '">' + esc(sub) + '</p>' : '') +
-        '<p class="c-author">' + esc(b.author) + '</p>' +
+        '<div class="c-meta">' +
+        '<span class="c-author">' + esc(b.author) + '</span>' +
+        '<span class="c-douban' + (rating ? '' : ' unrated') + '">' +
+        '<img class="db-logo" src="douban-logo.png" alt=""><span class="c-rating">' + ratingHtml + '</span></span>' +
+        dot +
+        '</div>' +
         '</div></article>';
     }
     function renderGrid() {
@@ -1420,6 +1433,7 @@
         author: document.getElementById("mAuthor").value.trim() || (d && d.author) || "佚名",
         translator: (d && d.translator) || "",
         subtitle: (d && d.subtitle) || null,
+        rating: (d && d.rating != null && String(d.rating).trim()) ? String(d.rating).trim() : null,
         publisher: (d && d.publisher) || "",
         year: ymYear || (d && d.year) || null,
         pubDate: ymPub || (d && d.pubDate) || null,
@@ -1714,7 +1728,7 @@
        本机合并时「同 id 本机优先」会把空字段原样推回去——云端补全永远白补。
        条目其余字段（title 等）本机非空优先、空则用云端；两个字段都空的照旧空。 */
     var FILLABLE = ["translator", "subtitle", "publisher", "pubDate", "pages", "binding",
-      "isbn", "series", "doubanUrl", "cover", "cat1", "cat2"];
+      "isbn", "series", "doubanUrl", "cover", "cat1", "cat2", "rating"];
     function fillEmptyFields(local, remote) {
       if (!remote) return false;
       var touched = false;
