@@ -156,7 +156,7 @@ async function pickCat(page, c1, c2) {
       logo = db.querySelector('.db-logo'), ratingEl = db.querySelector('.c-rating'),
       dot = meta.querySelector('.dot-owned');
     const cs = getComputedStyle(sub), cm = getComputedStyle(meta), ca = getComputedStyle(auth),
-      cl = getComputedStyle(logo), csr = getComputedStyle(ratingEl);
+      cl = getComputedStyle(logo), csr = getComputedStyle(ratingEl), cdb = getComputedStyle(db);
     const uc = getComputedStyle(u.querySelector('.c-douban .c-rating'));
     const ur = u.querySelector('.c-douban .c-rating');
     /* 取 transform: translateY 的像素值（浏览器返回 matrix(a,b,c,d,tx,ty)） */
@@ -177,6 +177,7 @@ async function pickCat(page, c1, c2) {
       metaJustify: cm.justifyContent, metaAlign: cm.alignItems,
       logoFile: logo.getAttribute('src'), logoW: cl.width, logoH: cl.height,
       rating: ratingEl.textContent.trim(),
+      authMr: ca.marginRight, doubanGap: cdb.columnGap, doubanMr: cdb.marginRight,
       authTy: ty(auth), ratingTy: ty(ratingEl),
       unratedCls: u.querySelector('.c-douban').classList.contains('unrated'),
       unratedText: ur.textContent, unratedTy: ty(ur),
@@ -198,6 +199,7 @@ async function pickCat(page, c1, c2) {
     subInfo.titleHasDot === false && subInfo.dotInMeta === true &&
     subInfo.logoFile === 'douban-logo.png' && subInfo.logoW === '10px' && subInfo.logoH === '10px' &&
     subInfo.rating === '9.4' &&
+    subInfo.authMr === '6px' && subInfo.doubanGap === '4px' && subInfo.doubanMr === '6px' &&
     Math.abs(subInfo.authTy - (-0.3)) < 0.01 && Math.abs(subInfo.ratingTy - (-0.5)) < 0.01,
     JSON.stringify(subInfo));
   ok('A8c 无评分显示「  -  」（前两空格+短横线+后一空格）且横线视觉校准 -1.2px',
