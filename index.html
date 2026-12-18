@@ -606,11 +606,13 @@
         <h3>手动录入</h3>
         <p class="note" id="manualNote">选中豆瓣版本后自动填充以下字段；分类请手动选择</p>
         <div class="form-grid">
-          <input class="f-input" id="mTitle" type="text" placeholder="书名（必填）">
-          <div class="d-combo add-cat" data-catpicker="m" id="mCatWrap"></div>
+          <input class="f-input" id="mTitle" type="text" placeholder="标题（必填）">
+          <input class="f-input" id="mSubtitle" type="text" placeholder="副标题（可留空）">
           <input class="f-input" id="mAuthor" type="text" placeholder="作者，如 [日] 村上春树">
+          <input class="f-input" id="mPublisher" type="text" placeholder="出版社（可留空）">
           <input class="f-input" id="mSeries" type="text" placeholder="丛书（可留空）">
           <input class="f-input" id="mYear" type="text" placeholder="出版年月，如 2021-01">
+          <div class="d-combo add-cat" data-catpicker="m" id="mCatWrap"></div>
           <input class="f-input" id="mIsbn" type="text" placeholder="ISBN（可留空）">
         </div>
         <div class="form-actions">
@@ -1370,7 +1372,9 @@
     function fillForm(d) {
       function set(id, v) { var el = document.getElementById(id); if (el) el.value = (v == null ? "" : v); }
       set("mTitle", d.title);
+      set("mSubtitle", d.subtitle || "");
       set("mAuthor", d.author || "");
+      set("mPublisher", d.publisher || "");
       set("mYear", d.pubDate || d.year || "");
       set("mIsbn", d.isbn || "");
       set("mSeries", d.series || "");
@@ -1438,9 +1442,9 @@
         title: title,
         author: document.getElementById("mAuthor").value.trim() || (d && d.author) || "佚名",
         translator: (d && d.translator) || "",
-        subtitle: (d && d.subtitle) || null,
+        subtitle: document.getElementById("mSubtitle").value.trim() || null,
         rating: (d && d.rating != null && String(d.rating).trim()) ? String(d.rating).trim() : null,
-        publisher: (d && d.publisher) || "",
+        publisher: document.getElementById("mPublisher").value.trim() || "",
         year: ymYear || (d && d.year) || null,
         pubDate: ymPub || (d && d.pubDate) || null,
         pages: (d && d.pages) || null,
@@ -1476,7 +1480,7 @@
           })(book.id);
         }
       }
-      ["mTitle", "mAuthor", "mSeries", "mYear", "mIsbn"].forEach(function (id) {
+      ["mTitle", "mSubtitle", "mAuthor", "mPublisher", "mSeries", "mYear", "mIsbn"].forEach(function (id) {
         document.getElementById(id).value = "";
       });
       resetCatPicker("m");
