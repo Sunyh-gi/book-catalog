@@ -211,8 +211,10 @@
   .f-input { height: 40px; border: none; outline: none; background: var(--ctrl);
     border-radius: 6px; padding: 0 12px; font-size: 13px; color: var(--ink); }
   .f-input::placeholder { color: var(--label); }
-  #addTitle { flex: 1; min-width: 0; }
-  #addIsbn { width: 236px; flex: 0 0 auto; }
+  /* 2026-12-18 深夜（用户定）：搜索栏书名宽度 = 下方 .form-grid 第一列（(100%-10px)/2），
+     ISBN 吃掉剩余宽度，让两栏间隙与手动录入两列间隙上下对齐 */
+  #addTitle { flex: 0 0 calc((100% - 10px) / 2); min-width: 0; }
+  #addIsbn { width: auto; flex: 1 1 0; min-width: 0; }
   .btn-search { height: 40px; padding: 0 18px; border-radius: 6px; background: var(--solid);
     color: #fff; font-size: 13px; font-weight: 500; flex: 0 0 auto; }
   .btn-search:hover { background: #454545; }
