@@ -173,7 +173,7 @@ async function pickCat(page, c1, c2) {
       titleHasDot: !!c.querySelector('.c-title .dot-owned'),
       subSize: cs.fontSize, subColor: cs.color, subBorder: cs.borderLeftWidth,
       subPad: cs.paddingLeft, subGap: cs.marginTop,
-      authSize: ca.fontSize, authColor: ca.color, metaGap: cm.marginTop,
+      authSize: ca.fontSize, authColor: ca.color, metaGap: cm.marginTop, metaPad: cm.paddingTop,
       metaJustify: cm.justifyContent, metaAlign: cm.alignItems,
       logoFile: logo.getAttribute('src'), logoW: cl.width, logoH: cl.height,
       rating: ratingEl.textContent.trim(),
@@ -194,7 +194,8 @@ async function pickCat(page, c1, c2) {
     subInfo.authSize === '10px' && subInfo.authColor === 'rgb(147, 147, 147)' &&
     (subInfo.metaJustify === 'flex-start' || subInfo.metaJustify === 'flow-start') &&
     subInfo.metaAlign === 'center' &&
-    parseFloat(subInfo.metaGap) > parseFloat(subInfo.subGap) &&
+    subInfo.metaPad === '6px' && parseFloat(subInfo.metaGap) >= 0 &&
+    parseFloat(subInfo.metaPad) > parseFloat(subInfo.subGap) &&
     subInfo.metaOrder === 'c-author,c-douban,dot-owned' &&
     subInfo.titleHasDot === false && subInfo.dotInMeta === true &&
     subInfo.logoFile === 'douban-logo.png' && subInfo.logoW === '10px' && subInfo.logoH === '10px' &&
@@ -206,6 +207,29 @@ async function pickCat(page, c1, c2) {
     subInfo.unratedCls && subInfo.unratedText === '\u00A0\u00A0-\u00A0' &&
     Math.abs(subInfo.unratedTy - (-1.2)) < 0.01,
     JSON.stringify({ cls: subInfo.unratedCls, txt: subInfo.unratedText, ty: subInfo.unratedTy }));
+  /* A8d 同一行内带副标题与不带副标题书卡的底部信息行必须齐平（用户反馈：带副标题的底栏靠下） */
+  const rowAlign = await page.evaluate(() => {
+    const cards = [...document.querySelectorAll('.grid .card')];
+    const rows = new Map();
+    cards.forEach(c => {
+      const k = Math.round(c.getBoundingClientRect().top);
+      if (!rows.has(k)) rows.set(k, []);
+      rows.get(k).push(c);
+    });
+    let mixed = 0, bad = 0, details = [];
+    rows.forEach(list => {
+      const hasSub = list.some(c => c.querySelector('.c-sub'));
+      const noSub = list.some(c => !c.querySelector('.c-sub'));
+      if (hasSub && noSub) mixed++;
+      const bottoms = list.map(c => c.querySelector('.c-meta').getBoundingClientRect().bottom);
+      const diff = Math.max(...bottoms) - Math.min(...bottoms);
+      if (list.length > 1 && diff > 0.6) bad++;
+      details.push({ n: list.length, sub: hasSub, diff: +diff.toFixed(2) });
+    });
+    return { mixed, bad, details };
+  });
+  ok('A8d 同一行带副标题与不带副标题书卡的底部信息行齐平（.info 撑满 + margin-top:auto）',
+    rowAlign.mixed > 0 && rowAlign.bad === 0, JSON.stringify(rowAlign));
 
   const firstTitle = await page.$eval('.grid .card .c-title', n => n.textContent.trim());
   const expectFirst = await page.evaluate(() => {
