@@ -282,15 +282,15 @@
   .cat-pop { position: fixed; z-index: 6; display: flex; gap: 6px; padding: 6px;
     max-width: calc(100vw - 24px); background: #fff; border: 1px solid var(--line); border-radius: 12px;
     box-shadow: 0 12px 32px rgba(0, 0, 0, 0.14); box-sizing: border-box; }
-  .cat-col { display: flex; flex-direction: column; gap: 4px; min-width: 116px;
+  .cat-col { display: flex; flex-direction: column; gap: 0; min-width: 116px;
     max-height: 268px; overflow-y: auto; }
   .cat-col + .cat-col { border-left: 1px solid var(--line); padding-left: 6px; }
   .cat-opt { flex: 0 0 auto; height: 32px; line-height: 32px; padding: 0 10px 0 12px;
-    border-radius: 6px; background: #FAFAFB; font-size: 13px; color: var(--ink); cursor: pointer;
+    border-radius: 6px; background: #fff; font-size: 13px; color: var(--ink); cursor: pointer;
     text-align: left; white-space: nowrap; display: flex; align-items: center;
     justify-content: space-between; gap: 8px; }
-  .cat-opt:hover, .cat-opt.active { background: #F0F0F1; }
-  .cat-opt.selected { background: #F0F0F1; font-weight: 500; }
+  .cat-opt:hover, .cat-opt:active { background: #F0F0F1; }
+  .cat-opt.selected { font-weight: 500; }
   .cat-arr { font-size: 12px; color: #B4B4B4; }
   .d-edit-acts { margin-top: 18px; display: flex; justify-content: flex-end; align-items: center; gap: 16px; }
   .d-edit-acts .btn-solid { height: 32px; padding: 0 16px; }
@@ -867,11 +867,16 @@
       var pop = w.querySelector('.cat-pop'), btn = w.querySelector('.cat-btn');
       if (!pop || !btn) return;
       var r = btn.getBoundingClientRect();
-      var pw = pop.offsetWidth || 260, ph = pop.offsetHeight || 200;
+      /* 按「二级列展开后的最大高度」预判方向（一级列 110px、展开二级后最高约 282px）：
+         若只在当前较矮时判断，悬停一级后浮层会被翻到上方、整体跳离指针，导致刚悬停的
+         浅灰底瞬间失效。打开时就一次性定好上下方向；向上展开时两列底对齐（alignItems
+         flex-end），二级列出现后一级列位置不动，指针仍停在原来那一项上。 */
+      var pw = pop.offsetWidth || 260, ph = Math.max(pop.offsetHeight || 0, 282);
       var left = Math.min(r.left, Math.max(12, window.innerWidth - 12 - pw));
       if (left < 12) left = 12;
       var below = window.innerHeight - r.bottom;
       var up = below < ph + 12 && r.top > below;
+      pop.style.alignItems = up ? "flex-end" : "flex-start";
       pop.style.left = left + 'px';
       pop.style.top = up ? '' : (r.bottom + 6) + 'px';
       pop.style.bottom = up ? (window.innerHeight - r.top + 6) + 'px' : '';
