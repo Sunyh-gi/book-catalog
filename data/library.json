@@ -3224,6 +3224,27 @@
       "cat1": "社会科学",
       "cat2": "历史学",
       "rating": "8.8"
+    },
+    {
+      "id": "b-1797610285187",
+      "title": "中国近代史（上册）",
+      "author": "徐中约",
+      "translator": "",
+      "subtitle": null,
+      "rating": null,
+      "publisher": "中文大學出版社",
+      "year": 2001,
+      "pubDate": "2001-08",
+      "pages": null,
+      "binding": null,
+      "isbn": "978-962-201-987-4",
+      "cat1": "社会科学",
+      "cat2": "历史学",
+      "series": "",
+      "status": "pending",
+      "addedAt": "2026-12-18",
+      "doubanUrl": "",
+      "cover": ""
     }
   ],
   "g": {
@@ -3433,5 +3454,5 @@
     "b-1790361106462": "covers/cloud/b-1790361106462.jpg",
     "b-1796121953913": "covers/cloud/b-1796121953913.jpg"
   },
-  "savedAt": "2026-12-18T15:39:15.345Z"
+  "savedAt": "2026-12-18T16:11:30.543Z"
 }
