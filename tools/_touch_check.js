@@ -328,8 +328,8 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   ok('G1 状态圆点在底部信息行内且排在豆瓣信息之后（不在书名文字流里）',
     dotRows.length > 0 && dotRows.every(r => !r.inTitle && r.inMeta && r.last && r.prevIsDb),
     dotRows.filter(r => r.inTitle || !r.inMeta || !r.last || !r.prevIsDb).map(r => r.title).join('/'));
-  const badGap = dotRows.filter(r => !(r.dotGap >= 5 && r.dotGap <= 9));
-  ok('G2 圆点紧跟豆瓣信息（间距 ≈ 7px，不随书名折行跑到最右）', badGap.length === 0,
+  const badGap = dotRows.filter(r => !(r.dotGap >= 5.5 && r.dotGap <= 6.5));
+  ok('G2 圆点紧跟豆瓣信息（间距 = 6px，不随书名折行跑到最右）', badGap.length === 0,
     badGap.map(r => r.title + ' gap=' + Math.round(r.dotGap)).join(' / '));
   const badDy = dotRows.filter(r =>
     Math.abs(r.dyAuthor) > 1.5 || Math.abs(r.dyRating) > 1.5 || Math.abs(r.dyLogo) > 1.5);
