@@ -127,16 +127,15 @@
     overflow: hidden; display: flex; align-items: flex-end; justify-content: center; }
   .cover img { max-width: 100%; max-height: 100%; display: block; }
   .cover-ph { font-size: 14px; color: var(--label); align-self: center; }
-  /* 2026-12-18 晚（用户报：带副标题图书的作者比不带副标题的靠下）：.info 撑满卡片剩余高度并按列排布，
-     .c-meta 用 margin-top:auto 贴卡片底部，同一行所有卡片（无论有无副标题/书名是否折行）底部信息行齐平；
-     padding-top:6px 保留最小 6px 间距（单卡片无余量时 auto 边距为 0，靠 padding 撑出间距）。 */
-  .info { margin-top: 10px; cursor: pointer; flex: 1; display: flex; flex-direction: column; }
+  /* 2026-12-18 深夜（用户定稿）：底部信息行不贴卡片底，按内容流紧跟每本书的书名/副标题下方（间距 6px），
+     .info 不撑满、.c-meta 不用 margin-top:auto；不同卡片底栏允许停在各自内容下方。 */
+  .info { margin-top: 10px; cursor: pointer; }
   /* 书名（2026-12-18 晚：状态圆点移出书名，改由底部信息行承载） */
   .c-title { font-size: 14px; line-height: 21px; font-weight: 500; color: var(--ink);
     overflow: hidden; text-overflow: ellipsis; }
   /* 状态圆点：6px；已购绿 / 借阅橙 / 电子蓝，未购无标记 */
   .dot-owned, .dot-borrowed, .dot-digital { display: inline-block; width: 6px; height: 6px;
-    border-radius: 3px; flex: 0 0 6px; }
+    border-radius: 3px; flex: 0 0 6px; transform: translateY(0.5px); }
   .dot-owned { background: var(--owned); }
   .dot-borrowed { background: var(--borrowed); }
   .dot-digital { background: var(--digital); }
@@ -144,22 +143,23 @@
   .c-sub { margin-top: 3px; font-size: 12px; line-height: 17px; color: #5A5A5A;
     overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   /* 底部信息行（2026-12-18 定稿）：左对齐，顺序 作者 → 豆瓣 logo+评分 → 状态圆点；
-     文字 10px、logo 10px、圆点 6px，均按 16px 行盒垂直居中对齐 */
-  .c-meta { margin-top: auto; padding-top: 6px; display: flex; align-items: center; justify-content: flex-start; gap: 0;
+     文字 10px、logo 10px、圆点 6px，均按 16px 行盒垂直居中；margin-top:6px 紧跟标题/副标题 */
+  .c-meta { margin-top: 6px; display: flex; align-items: center; justify-content: flex-start; gap: 0;
     min-height: 16px; font-size: 10px; line-height: 16px; color: #939393; }
   .c-meta .c-author { margin-top: 0; margin-right: 6px; font-size: 10px; line-height: 16px;
     color: #939393; display: block; white-space: nowrap; overflow: hidden;
     text-overflow: ellipsis; min-width: 0; }
   .c-douban { display: inline-flex; align-items: center; gap: 4px; margin-right: 6px;
     flex: 0 0 auto; color: #939393; font-size: 10px; line-height: 16px; white-space: nowrap; }
-  .c-douban .db-logo { width: 10px; height: 10px; display: block; object-fit: contain; flex: 0 0 10px; }
-  /* 字形视觉中位校正：10px 中文/数字的墨迹中心比 16px 行盒中心低，按 2x 截图像素测量上移；
-     用 transform 而非 top（top 在整数像素布局里会整像素跳变，transform 才会按设备像素细调） */
-  .c-meta .c-author { transform: translateY(-0.3px); }
-  .c-douban .c-rating { font-variant-numeric: tabular-nums; min-width: 14px; text-align: left;
-    transform: translateY(-0.5px); }
-  /* 无评分占位「  - 」（前两空格、后一空格）：短横线比字体中线低约 2px，单独按各缩放比校准 */
-  .c-douban.unrated .c-rating { min-width: 0; text-align: left; transform: translateY(-1.2px); }
+  /* 视觉对齐（2026-12-18 深夜用户定：不动作者/评分字符，改下移豆瓣 logo 与状态圆点去对文字的墨迹中心）：
+     10px 文字的墨迹中线天然比 10px logo / 6px 圆点低约 0.5px，作者与评分保持自然基线；
+     .db-logo / .dot-* 下移 0.5px；无评分短横线字形偏低，单独上移 1px（在 DPR 1/1.25/1.5/2 实测
+     各元素墨迹中心偏差 ≤1 设备像素）。用 transform 而非 top（top 会按整数 CSS 像素跳变）。 */
+  .c-douban .db-logo { width: 10px; height: 10px; display: block; object-fit: contain; flex: 0 0 10px;
+    transform: translateY(0.5px); }
+  .c-douban .c-rating { font-variant-numeric: tabular-nums; min-width: 14px; text-align: left; }
+  /* 无评分占位「  - 」（前两空格、后一空格）：短横线字形偏低，单独校准 */
+  .c-douban.unrated .c-rating { min-width: 0; text-align: left; transform: translateY(-1px); }
   .info:hover .c-title { color: #2C2C2C; }
   .empty-tip { padding: 64px 0 32px; text-align: center; font-size: 12px; color: var(--label); }
   .error-tip { padding: 64px 0 32px; text-align: center; font-size: 13px; color: var(--assist); line-height: 24px; }
