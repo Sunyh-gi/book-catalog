@@ -127,7 +127,10 @@
     overflow: hidden; display: flex; align-items: flex-end; justify-content: center; }
   .cover img { max-width: 100%; max-height: 100%; display: block; }
   .cover-ph { font-size: 14px; color: var(--label); align-self: center; }
-  .info { margin-top: 10px; cursor: pointer; }
+  /* 2026-12-18 晚（用户报：带副标题图书的作者比不带副标题的靠下）：.info 撑满卡片剩余高度并按列排布，
+     .c-meta 用 margin-top:auto 贴卡片底部，同一行所有卡片（无论有无副标题/书名是否折行）底部信息行齐平；
+     padding-top:6px 保留最小 6px 间距（单卡片无余量时 auto 边距为 0，靠 padding 撑出间距）。 */
+  .info { margin-top: 10px; cursor: pointer; flex: 1; display: flex; flex-direction: column; }
   /* 书名（2026-12-18 晚：状态圆点移出书名，改由底部信息行承载） */
   .c-title { font-size: 14px; line-height: 21px; font-weight: 500; color: var(--ink);
     overflow: hidden; text-overflow: ellipsis; }
@@ -142,7 +145,7 @@
     overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   /* 底部信息行（2026-12-18 定稿）：左对齐，顺序 作者 → 豆瓣 logo+评分 → 状态圆点；
      文字 10px、logo 10px、圆点 6px，均按 16px 行盒垂直居中对齐 */
-  .c-meta { margin-top: 6px; display: flex; align-items: center; justify-content: flex-start; gap: 0;
+  .c-meta { margin-top: auto; padding-top: 6px; display: flex; align-items: center; justify-content: flex-start; gap: 0;
     min-height: 16px; font-size: 10px; line-height: 16px; color: #939393; }
   .c-meta .c-author { margin-top: 0; margin-right: 6px; font-size: 10px; line-height: 16px;
     color: #939393; display: block; white-space: nowrap; overflow: hidden;
