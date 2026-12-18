@@ -38,7 +38,7 @@ const FIXTURE = {
     { id: "b-1002", title: "人类简史", subtitle: "从动物到上帝", author: "[以] 尤瓦尔·赫拉利", translator: "林俊宏",
       publisher: "中信出版社", year: 2014, pubDate: "2014-10", pages: 440, binding: "平装",
       isbn: "", cat1: "社会科学", cat2: "历史学", series: "新知文库", status: "owned",
-      addedAt: "2026-09-20", doubanUrl: "", cover: "" },
+      addedAt: "2026-09-20", doubanUrl: "", cover: "", rating: "9.4" },
     { id: "b-1003", title: "活着", author: "余华", translator: "",
       publisher: "作家出版社", year: 1993, pubDate: "1993-11", pages: 191, binding: "平装",
       isbn: "", cat1: "社会科学", cat2: "文学", series: "", status: "owned",
@@ -144,26 +144,55 @@ async function pickCat(page, c1, c2) {
   const badgeLeft = await page.$$eval('.grid .badge', els => els.length);
   ok('A7 文字角标已移除（未购无标记）', badgeLeft === 0, 'got ' + badgeLeft);
 
-  /* A8 卡片副标题（方案 A）：副标题独立一行紧贴书名，且与作者样式拉开层次 */
+  /* A8 书卡副标题与底部信息行（2026-12-18 晚定稿）：
+     副标题独立一行、无竖线；底部左对齐 = 作者 → 豆瓣 logo+评分 → 状态圆点；无评分显示「␣␣-␣」 */
   const subInfo = await page.evaluate(() => {
     const cards = [...document.querySelectorAll('.grid .card')].filter(c => c.querySelector('.c-sub'));
     const c = cards.find(x => x.dataset.id === 'b-1002');
-    if (!c) return { n: cards.length, found: false };
-    const sub = c.querySelector('.c-sub'), auth = c.querySelector('.c-author');
-    const cs = getComputedStyle(sub), ca = getComputedStyle(auth);
-    return { n: cards.length, found: true, text: sub.textContent.trim(), titleAttr: sub.getAttribute('title'),
+    const u = [...document.querySelectorAll('.grid .card')].find(x => x.dataset.id === 'b-1001');
+    if (!c || !u) return { n: cards.length, found: false };
+    const sub = c.querySelector('.c-sub'), meta = c.querySelector('.c-meta'),
+      auth = meta.querySelector('.c-author'), db = meta.querySelector('.c-douban'),
+      logo = db.querySelector('.db-logo'), ratingEl = db.querySelector('.c-rating'),
+      dot = meta.querySelector('.dot-owned');
+    const cs = getComputedStyle(sub), cm = getComputedStyle(meta), ca = getComputedStyle(auth),
+      cl = getComputedStyle(logo), csr = getComputedStyle(ratingEl);
+    const uc = getComputedStyle(u.querySelector('.c-douban .c-rating'));
+    const ur = u.querySelector('.c-douban .c-rating');
+    return {
+      n: cards.length, found: true, text: sub.textContent.trim(), titleAttr: sub.getAttribute('title'),
       order: [...c.querySelector('.info').children].map(x => x.className).join(','),
-      subSize: cs.fontSize, authSize: ca.fontSize, subColor: cs.color, authColor: ca.color,
-      subBorder: cs.borderLeftWidth, subGap: cs.marginTop, authGap: ca.marginTop };
+      metaOrder: [...meta.children].map(x => x.className.split(' ')[0]).join(','),
+      titleHasDot: !!c.querySelector('.c-title .dot-owned'),
+      subSize: cs.fontSize, subColor: cs.color, subBorder: cs.borderLeftWidth,
+      subPad: cs.paddingLeft, subGap: cs.marginTop,
+      authSize: ca.fontSize, authColor: ca.color, metaGap: cm.marginTop,
+      metaJustify: cm.justifyContent, metaAlign: cm.alignItems,
+      logoFile: logo.getAttribute('src'), logoW: cl.width, logoH: cl.height,
+      rating: ratingEl.textContent.trim(),
+      unratedCls: u.querySelector('.c-douban').classList.contains('unrated'),
+      unratedText: ur.textContent, unratedTop: uc.top,
+      dotInMeta: !!(dot && meta.contains(dot)),
+    };
   });
-  ok('A8 卡片副标题=独立一行（仅 3 本有副标题，书名→副标题→作者）',
+  ok('A8 卡片副标题=独立一行（仅 3 本有副标题，书名→副标题→底部信息行）',
     subInfo.found && subInfo.n === 3 && subInfo.text === '从动物到上帝' &&
     subInfo.titleAttr === '从动物到上帝' &&
-    subInfo.order === 'c-title,c-sub,c-author', JSON.stringify(subInfo));
-  ok('A8b 副标题与作者样式有区分（副标题 12px 深灰+左竖线，作者 11px 浅灰）',
-    subInfo.subSize === '12px' && subInfo.authSize === '11px' &&
-    subInfo.subColor !== subInfo.authColor && subInfo.subBorder === '2px' &&
-    parseFloat(subInfo.authGap) > parseFloat(subInfo.subGap), JSON.stringify(subInfo));
+    subInfo.order === 'c-title,c-sub,c-meta', JSON.stringify(subInfo));
+  ok('A8b 副标题与底部信息行样式区分（12px 深灰无竖线；底部 10px 左对齐，作者→豆瓣→圆点）',
+    subInfo.subSize === '12px' && subInfo.subColor === 'rgb(90, 90, 90)' &&
+    subInfo.subBorder === '0px' && subInfo.subPad === '0px' &&
+    subInfo.authSize === '10px' && subInfo.authColor === 'rgb(147, 147, 147)' &&
+    (subInfo.metaJustify === 'flex-start' || subInfo.metaJustify === 'flow-start') &&
+    subInfo.metaAlign === 'center' &&
+    parseFloat(subInfo.metaGap) > parseFloat(subInfo.subGap) &&
+    subInfo.metaOrder === 'c-author,c-douban,dot-owned' &&
+    subInfo.titleHasDot === false && subInfo.dotInMeta === true &&
+    subInfo.logoFile === 'douban-logo.png' && subInfo.logoW === '10px' && subInfo.logoH === '10px' &&
+    subInfo.rating === '9.4', JSON.stringify(subInfo));
+  ok('A8c 无评分显示「  -  」（前两空格+短横线+后一空格）且横线垂直校准',
+    subInfo.unratedCls && subInfo.unratedText === '\u00A0\u00A0-\u00A0' &&
+    subInfo.unratedTop === '-1px', JSON.stringify({ cls: subInfo.unratedCls, txt: subInfo.unratedText, top: subInfo.unratedTop }));
 
   const firstTitle = await page.$eval('.grid .card .c-title', n => n.textContent.trim());
   const expectFirst = await page.evaluate(() => {
@@ -802,7 +831,7 @@ async function pickCat(page, c1, c2) {
           return send({ id: '6082808', title: '百年孤独', subtitle: null,
             author: '[哥伦比亚] 加西亚·马尔克斯', translator: '范晔', publisher: '南海出版公司',
             pubDate: '2011-06', year: 2011, pages: 360, binding: '精装',
-            isbn: '978-7-5442-5399-4', series: '理想国译丛',
+            isbn: '978-7-5442-5399-4', series: '理想国译丛', rating: '9.3',
             url: 'https://book.douban.com/subject/6082808/' });
         }
         if (u.pathname === '/fetch' && u.searchParams.get('id') === '70001') {
@@ -811,7 +840,7 @@ async function pickCat(page, c1, c2) {
           return send({ id: '70001', title: '百年孤独（另一版本）', subtitle: null,
             author: '测试作者', translator: '', publisher: '测试出版社',
             pubDate: '2020-05', year: 2020, pages: 300, binding: '平装',
-            isbn: '9780000000001', series: '',
+            isbn: '9780000000001', series: '', rating: null,
             url: 'https://book.douban.com/subject/70001/' });
         }
         /* 假 Worker：/gh/*（场景 T）。真 Worker 里 PAT 存在密钥中、页面只带口令，
@@ -927,6 +956,24 @@ async function pickCat(page, c1, c2) {
     return '';
   });
   ok('H6b 入库自动补封面', newCover.indexOf('covers/') === 0, newCover);
+  const newMeta = await page2.evaluate(() => {
+    const d = JSON.parse(localStorage.getItem('booklib.v1') || '{}');
+    const b = (d.added || [])[(d.added || []).length - 1] || {};
+    const card = document.querySelector('.grid .card[data-id="' + b.id + '"]');
+    if (!card) return { ok: false, id: b.id };
+    const logo = card.querySelector('.c-douban .db-logo');
+    const r = card.querySelector('.c-rating');
+    return {
+      ok: true, rating: b.rating, shown: r ? r.textContent.trim() : '',
+      logo: logo ? logo.getAttribute('src') : '',
+      order: card.querySelector('.c-meta') ? [...card.querySelector('.c-meta').children].map(x => x.className.split(' ')[0]).join(',') : '',
+    };
+  });
+  ok('H6c 新录入豆瓣版自动保存评分并引用根目录 logo',
+    newMeta.ok && newMeta.rating === '9.3' && newMeta.shown === '9.3' &&
+    newMeta.logo === 'douban-logo.png' &&
+    newMeta.order.indexOf('c-author,c-douban') === 0,
+    JSON.stringify(newMeta));
   await page2.type('#searchInput', '百年孤独'); await sleep(400);
   await page2.click('.grid .card .cover'); await sleep(400);
   const dH = await page2.$eval('#detailPanel', n => n.textContent);
