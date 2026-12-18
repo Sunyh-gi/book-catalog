@@ -56,6 +56,12 @@
   .nav-item:hover { background: #FAFAFB; }
   .nav-item.active { background: var(--sel); color: var(--ink); }
   .nav-item.active .nav-count { color: var(--ink); }
+  /* 分类：一级可展开（箭头旋转），展开后二级缩进列出；点二级才进入筛选视图 */
+  .nav-cat1 .nav-arrow { width: 12px; height: 12px; flex: 0 0 12px; color: #8B8B8B;
+    transition: transform .15s ease; }
+  .nav-cat1.open .nav-arrow { transform: rotate(90deg); }
+  .nav-cat2 { height: 32px; padding-left: 34px; font-size: 12.5px; }
+  .nav-cat2 .nav-count { font-size: 11px; }
   .sidebar-foot { height: 44px; border-top: 1px solid var(--line); display: flex;
     align-items: center; justify-content: space-between; padding: 0 20px;
     font-size: 11px; color: var(--foot); flex: 0 0 auto; }
@@ -172,9 +178,9 @@
   /* 四个可滚动弹层的滚动条口径与 .gridwrap/.nav 一致：彻底不渲染（用户口径：
      「直接删掉，不要隐藏/显出那种」，滚动功能保留）。不处理时经典滚动条的方形
      端头会填平面板右侧上下圆角，左侧没有 → 左右圆角看起来不一样（2026-10-31 用户报）。 */
-  .add-panel, .detail-panel, .genre-panel, .cloud-panel { scrollbar-width: none; -ms-overflow-style: none; }
+  .add-panel, .detail-panel, .cloud-panel { scrollbar-width: none; -ms-overflow-style: none; }
   .add-panel::-webkit-scrollbar, .detail-panel::-webkit-scrollbar,
-  .genre-panel::-webkit-scrollbar, .cloud-panel::-webkit-scrollbar { display: none; width: 0; height: 0; }
+  .cloud-panel::-webkit-scrollbar { display: none; width: 0; height: 0; }
 
   .add-panel { width: 800px; max-width: 100%; max-height: 84vh; overflow: auto;
     background: #fff; border-radius: 12px; padding: 28px;
@@ -255,50 +261,39 @@
   .d-linkish.confirm { font-weight: 500; text-decoration: underline; }
   /* 详情「编辑」态（2026-12-06）：右侧换成表单，字段与查看态一一对应。
      封面保留在左但不做豆瓣跳转（编辑时误触跳走会丢未保存的输入）。
-     题材候选 = 字典 ∪ 书里出现过的题材 ∪ 当前值，首项「未分类」；查看态题材是纯文本。 */
+     分类是两级选择器（2026-12-18 起取代单级题材下拉）；查看态分类是纯文本。 */
   .d-form { display: flex; flex-direction: column; gap: 8px; }
   .d-form .m-row { display: flex; gap: 12px; align-items: center; }
   .d-form .m-label { flex: 0 0 56px; font-size: 12px; line-height: 20px; color: var(--assist); }
   .d-form .f-input { flex: 1; min-width: 0; height: 32px; font-size: 13px; }
-  /* 题材自定义下拉（2026-12-06 用户要求「编辑块与上面一致、选项为圆角灰底」）：
-     原生 <select> 的 option 弹层各浏览器没法做成圆角灰底，改用 button + 浮层列表。
+  /* 两级分类选择器（2026-12-18）：点开默认只列一级分类（自然科学/社会科学/形式科学）；
+     鼠标悬停（桌面）或手指点一级项（移动端）后，右侧显出该一级下的二级分类，
+     点二级项完成选定。详情编辑态与「添加图书」共用同一套组件与展示逻辑。
      触发块复用 .f-input 的灰底圆角观感；浮层用 position:fixed —— 弹层 .detail-panel
-     是 overflow:auto，绝对定位的列表会被面板底部裁掉（题材恰是最后一行）。 */
-  .d-form .d-combo { position: relative; flex: 1; min-width: 0; }
-  .d-form .d-combo-btn { width: 100%; height: 32px; display: flex; align-items: center; gap: 8px;
+     是 overflow:auto，绝对定位的列表会被面板底部裁掉。 */
+  .d-combo { position: relative; flex: 1; min-width: 0; }
+  .d-combo-btn { width: 100%; height: 32px; display: flex; align-items: center; gap: 8px;
     padding: 0 10px 0 12px; border: 0; outline: none; text-align: left; cursor: pointer;
     color: var(--ink); font: inherit; font-size: 13px; }
   .d-combo-btn .d-combo-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .d-combo-arrow { width: 12px; height: 12px; flex: 0 0 12px; color: #5E5E5E; transition: transform .15s ease; }
   .d-combo-btn.is-open { background: #ECECED; }
   .d-combo-btn.is-open .d-combo-arrow { transform: rotate(180deg); }
-  .d-combo-list { position: fixed; z-index: 5; display: flex; flex-direction: column; gap: 4px;
-    max-height: 268px; overflow-y: auto; padding: 6px;
-    background: #fff; border: 1px solid var(--line); border-radius: 12px;
+  .cat-pop { position: fixed; z-index: 6; display: flex; gap: 6px; padding: 6px;
+    max-width: calc(100vw - 24px); background: #fff; border: 1px solid var(--line); border-radius: 12px;
     box-shadow: 0 12px 32px rgba(0, 0, 0, 0.14); box-sizing: border-box; }
-  .d-combo-opt { flex: 0 0 auto; height: 32px; line-height: 32px; padding: 0 12px;
-    border-radius: 6px; background: #FAFAFB; font-size: 13px; color: var(--ink); cursor: pointer; }
-  .d-combo-opt:hover { background: #F0F0F1; }
-  .d-combo-opt.selected { background: #F0F0F1; font-weight: 500; }
+  .cat-col { display: flex; flex-direction: column; gap: 4px; min-width: 116px;
+    max-height: 268px; overflow-y: auto; }
+  .cat-col + .cat-col { border-left: 1px solid var(--line); padding-left: 6px; }
+  .cat-opt { flex: 0 0 auto; height: 32px; line-height: 32px; padding: 0 10px 0 12px;
+    border-radius: 6px; background: #FAFAFB; font-size: 13px; color: var(--ink); cursor: pointer;
+    text-align: left; white-space: nowrap; display: flex; align-items: center;
+    justify-content: space-between; gap: 8px; }
+  .cat-opt:hover, .cat-opt.active { background: #F0F0F1; }
+  .cat-opt.selected { background: #F0F0F1; font-weight: 500; }
+  .cat-arr { font-size: 12px; color: #B4B4B4; }
   .d-edit-acts { margin-top: 18px; display: flex; justify-content: flex-end; align-items: center; gap: 16px; }
   .d-edit-acts .btn-solid { height: 32px; padding: 0 16px; }
-
-  /* ============ 题材管理弹层 ============ */
-  .genre-panel { box-sizing: border-box; width: 420px; max-width: calc(100vw - 32px); max-height: 82vh; overflow: auto;
-    background: #fff; border-radius: 16px; padding: 24px;
-    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.18); }
-  .genre-list { margin-top: 16px; display: flex; flex-direction: column; gap: 8px; }
-  .genre-row { display: flex; align-items: center; gap: 10px; padding: 9px 12px;
-    border: 1px solid var(--stroke-soft); border-radius: 8px; }
-  .g-name { flex: 1; min-width: 0; font-size: 13px; color: var(--ink);
-    overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .g-count { font-size: 11px; color: var(--label); flex: 0 0 auto; }
-  .g-act { font-size: 12px; color: #6B6B6B; padding: 3px 8px; border-radius: 5px; flex: 0 0 auto; }
-  .g-act:hover { background: var(--ctrl); color: var(--solid); }
-  .g-act.confirm { font-weight: 500; text-decoration: underline; color: var(--solid); }
-  .g-rename { height: 30px; flex: 1; min-width: 0; }
-  .nav-label-btn { display: block; width: 100%; text-align: left; border-radius: 4px; }
-  .nav-label-btn:hover { color: var(--text); }
 
   /* ============ 云同步（GitHub 仓库存储） ============ */
   .cloud-row { display: flex; align-items: center; gap: 8px; padding: 10px 16px 8px; }
@@ -521,24 +516,6 @@
     <div class="detail-panel" id="detailPanel"></div>
   </div>
 
-  <!-- 题材管理弹层 -->
-  <div class="overlay" id="genreOverlay" hidden>
-    <div class="genre-panel">
-      <div class="add-head">
-        <div>
-          <h2>题材管理</h2>
-          <p>添加、重命名或删除图书题材；删除题材不会删除图书</p>
-        </div>
-        <button class="close-btn" id="btnCloseGenre" title="关闭">×</button>
-      </div>
-      <div class="genre-list" id="genreList"></div>
-      <div class="search-row">
-        <input class="f-input" id="gNew" type="text" placeholder="新题材名称" autocomplete="off">
-        <button class="btn-search" id="btnGenreAdd">添加题材</button>
-      </div>
-    </div>
-  </div>
-
   <!-- 云同步弹层（GitHub 仓库存储；版式对齐设计稿-05） -->
   <div class="overlay" id="cloudOverlay" hidden>
     <div class="cloud-panel">
@@ -610,16 +587,10 @@
 
       <div class="manual">
         <h3>手动录入</h3>
-        <p class="note" id="manualNote">选中豆瓣版本后自动填充以下字段；题材请手动选择</p>
+        <p class="note" id="manualNote">选中豆瓣版本后自动填充以下字段；分类请手动选择</p>
         <div class="form-grid">
           <input class="f-input" id="mTitle" type="text" placeholder="书名（必填）">
-          <select class="f-input" id="mGenre">
-            <option>文学小说</option>
-            <option>历史与人文</option>
-            <option>社会科学</option>
-            <option>科技与工程</option>
-            <option>经济管理</option>
-          </select>
+          <div class="d-combo add-cat" data-catpicker="m" id="mCatWrap"></div>
           <input class="f-input" id="mAuthor" type="text" placeholder="作者，如 [日] 村上春树">
           <input class="f-input" id="mSeries" type="text" placeholder="丛书（可留空）">
           <input class="f-input" id="mYear" type="text" inputmode="numeric" placeholder="出版年份，如 2021">
@@ -637,11 +608,19 @@
   (function () {
     "use strict";
 
-    var GENRES = ["文学小说", "历史与人文", "社会科学", "科技与工程", "经济管理"];
+    /* 两级分类体系（2026-12-18）：一级按科学三大部类（自然科学 / 社会科学 / 形式科学），
+       二级为各部类下的基础学科门类。书上的落点是 cat1 / cat2 两个字符串（默认空 = 未分类）；
+       旧 genre / store.g 只作历史数据兼容保留，新界面不再读写。 */
+    var CATS = [
+      { name: "自然科学", subs: ["物理学", "化学", "天文学", "地球科学", "生物学"] },
+      { name: "社会科学", subs: ["哲学", "经济学", "政治学", "社会学", "法学", "历史学",
+        "文学", "语言学", "教育学", "心理学", "管理学", "人类学", "地理学", "艺术学"] },
+      { name: "形式科学", subs: ["数学", "逻辑学", "统计学", "计算机科学", "系统科学"] }
+    ];
     var STATUS_TEXT = { owned: "已购", pending: "未购", borrowed: "借阅", digital: "电子" };
     var LS_KEY = "booklib.v1";
 
-    var state = { view: { kind: "all", value: "" }, q: "", sort: "pubDate" };
+    var state = { view: { kind: "all", value: "" }, q: "", sort: "pubDate", catOpen: {} };
     var statusTargetId = null;
     /* 豆瓣本地代理（tools/_douban_server.py）；页面启动时探测，可用 ?svc= 覆盖地址。
        localhost 优先（多数代理软件默认 bypass localhost），127.0.0.1 兜底 */
@@ -829,12 +808,125 @@
       return removed;
     }
     function statusOf(b) { return store.status[b.id] || b.status || "pending"; }
-    /* 题材：字典（localStorage 可增删改）∪ 书中实际出现的 genre */
-    function allGenres() {
-      return store.g.list !== null ? store.g.list : GENRES.slice();
+    /* 两级分类：只认分类表里的合法「一级 + 二级」组合；残缺/未知值一律按未分类处理 */
+    function catHas(c1, c2) {
+      for (var i = 0; i < CATS.length; i++) {
+        if (CATS[i].name === c1) return CATS[i].subs.indexOf(c2) > -1;
+      }
+      return false;
     }
-    function genreOf(b) {
-      return store.g.map[b.id] !== undefined ? store.g.map[b.id] : (b.genre || "");
+    function catSubsOf(c1) {
+      for (var i = 0; i < CATS.length; i++) if (CATS[i].name === c1) return CATS[i].subs;
+      return [];
+    }
+    function catText(c1, c2) { return catHas(c1, c2) ? c1 + " / " + c2 : "未分类"; }
+    function catLabelOf(b) { return catText(b && b.cat1, b && b.cat2); }
+
+    /* ---------- 两级分类选择器（详情编辑态与「添加图书」共用同一套结构与展示逻辑） ----------
+       点开默认只列一级分类；鼠标悬停（桌面）或手指点一级项（移动端，click 事件）
+       才显出二级列，点二级项完成选定并收起。选定值写进隐藏域 <prefix>Cat1 / <prefix>Cat2，
+       无即时保存监听：详情编辑态随「保存」提交，添加表单随「加入书库」提交。 */
+    function catPickerInner(prefix, c1, c2) {
+      var valid = catHas(c1, c2);
+      var l1 = CATS.map(function (cat) {
+        var on = valid && cat.name === c1 ? ' active' : '';
+        return '<button type="button" class="cat-opt cat1-opt' + on + '" data-cat1="' + esc(cat.name) + '">' +
+          esc(cat.name) + '<span class="cat-arr">›</span></button>';
+      }).join('');
+      return '<button type="button" class="d-combo-btn f-input cat-btn" id="' + prefix + 'CatBtn" ' +
+        'aria-haspopup="listbox" aria-expanded="false">' +
+        '<span class="d-combo-text">' + esc(catText(c1, c2)) + '</span>' +
+        '<svg class="d-combo-arrow" viewBox="0 0 12 12" fill="none">' +
+        '<path d="M3 4.7l3 3 3-3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>' +
+        '</button>' +
+        '<input type="hidden" id="' + prefix + 'Cat1" value="' + esc(valid ? c1 : "") + '">' +
+        '<input type="hidden" id="' + prefix + 'Cat2" value="' + esc(valid ? c2 : "") + '">' +
+        '<div class="cat-pop" id="' + prefix + 'CatPop" role="listbox" aria-label="选择分类" hidden>' +
+        '<div class="cat-col cat-col1">' + l1 + '</div>' +
+        '<div class="cat-col cat-col2" hidden></div>' +
+        '</div>';
+    }
+    function catPickerWrap(prefix) {
+      return document.querySelector('.d-combo[data-catpicker="' + prefix + '"]');
+    }
+    function resetCatPicker(prefix, c1, c2) {
+      var w = catPickerWrap(prefix);
+      if (w) w.innerHTML = catPickerInner(prefix, c1 || "", c2 || "");
+    }
+    function closeCatPops(except) {
+      var closed = false;
+      document.querySelectorAll('.d-combo[data-catpicker]').forEach(function (w) {
+        if (w === except) return;
+        var pop = w.querySelector('.cat-pop'), btn = w.querySelector('.cat-btn');
+        if (pop && !pop.hidden) { pop.hidden = true; closed = true; }
+        if (btn) { btn.classList.remove('is-open'); btn.setAttribute('aria-expanded', 'false'); }
+      });
+      return closed;
+    }
+    function positionCatPop(w) {
+      var pop = w.querySelector('.cat-pop'), btn = w.querySelector('.cat-btn');
+      if (!pop || !btn) return;
+      var r = btn.getBoundingClientRect();
+      var pw = pop.offsetWidth || 260, ph = pop.offsetHeight || 200;
+      var left = Math.min(r.left, Math.max(12, window.innerWidth - 12 - pw));
+      if (left < 12) left = 12;
+      var below = window.innerHeight - r.bottom;
+      var up = below < ph + 12 && r.top > below;
+      pop.style.left = left + 'px';
+      pop.style.top = up ? '' : (r.bottom + 6) + 'px';
+      pop.style.bottom = up ? (window.innerHeight - r.top + 6) + 'px' : '';
+    }
+    function showCatSubs(w, c1) {
+      var pop = w.querySelector('.cat-pop');
+      if (!pop || pop.hidden) return;
+      var col2 = pop.querySelector('.cat-col2');
+      var subs = catSubsOf(c1);
+      if (!subs.length) { col2.hidden = true; col2.innerHTML = ''; w.dataset.activeCat1 = ""; return; }
+      if (w.dataset.activeCat1 === c1 && !col2.hidden) return;
+      w.dataset.activeCat1 = c1;
+      var c1v = (w.querySelector('input[id$="Cat1"]') || {}).value || "";
+      var c2v = (w.querySelector('input[id$="Cat2"]') || {}).value || "";
+      col2.innerHTML = subs.map(function (s) {
+        var sel = (c1 === c1v && s === c2v) ? ' selected' : '';
+        return '<button type="button" class="cat-opt cat2-opt' + sel + '" data-cat1="' + esc(c1) +
+          '" data-cat2="' + esc(s) + '">' + esc(s) + '</button>';
+      }).join("");
+      col2.hidden = false;
+      pop.querySelectorAll('.cat-col1 .cat1-opt').forEach(function (o) {
+        o.classList.toggle('active', o.dataset.cat1 === c1);
+      });
+      positionCatPop(w);
+    }
+    function toggleCatPop(w) {
+      var pop = w.querySelector('.cat-pop'), btn = w.querySelector('.cat-btn');
+      if (!pop || !btn) return;
+      if (!pop.hidden) {
+        pop.hidden = true; btn.classList.remove('is-open'); btn.setAttribute('aria-expanded', 'false');
+        return;
+      }
+      closeCatPops(w);
+      /* 每次重新打开都回到「只列一级」的初始态：二级列收起，悬停/点击一级再展开 */
+      var col2 = pop.querySelector('.cat-col2');
+      if (col2) { col2.hidden = true; col2.innerHTML = ''; }
+      w.dataset.activeCat1 = "";
+      var c1v = (w.querySelector('input[id$="Cat1"]') || {}).value || "";
+      var c2v = (w.querySelector('input[id$="Cat2"]') || {}).value || "";
+      pop.querySelectorAll('.cat-col1 .cat1-opt').forEach(function (o) {
+        o.classList.toggle('active', o.dataset.cat1 === c1v);
+      });
+      pop.hidden = false;
+      btn.classList.add('is-open');
+      btn.setAttribute('aria-expanded', 'true');
+      positionCatPop(w);
+    }
+    function pickCat(w, c1, c2) {
+      if (!catHas(c1, c2)) return;
+      var h1 = w.querySelector('input[id$="Cat1"]'), h2 = w.querySelector('input[id$="Cat2"]');
+      var txt = w.querySelector('.cat-btn .d-combo-text');
+      if (h1) h1.value = c1;
+      if (h2) h2.value = c2;
+      if (txt) txt.textContent = c1 + " / " + c2;
+      closeCatPops();
     }
     /* 封面：内存缓存（IDB 里的 dataURL）> localStorage 覆盖层（路径 / 外链）> books.js 静态值 */
     function coverOf(b) {
@@ -878,7 +970,8 @@
       var list = allBooks().filter(function (b) {
         var st = statusOf(b);
         if (v.kind === "status" && st !== v.value) return false;
-        if (v.kind === "genre" && genreOf(b) !== v.value) return false;
+        if (v.kind === "category" && !(catHas(b.cat1, b.cat2) && b.cat1 === v.cat1 && b.cat2 === v.cat2)) return false;
+        if (v.kind === "uncat" && catHas(b.cat1, b.cat2)) return false;
         if (v.kind === "author" && (b.author || "") !== v.value) return false;
         if (v.kind === "series" && (b.series || "") !== v.value) return false;
         if (q) {
@@ -928,6 +1021,8 @@
       var v = state.view;
       if (v.kind === "all") return "全部藏书";
       if (v.kind === "status") return STATUS_TEXT[v.value];
+      if (v.kind === "category") return v.cat1 + " / " + v.cat2;
+      if (v.kind === "uncat") return "未分类";
       return v.value;
     }
 
@@ -951,10 +1046,10 @@
         '<rect x="3.2" y="3.2" width="9.6" height="9.6" stroke="#4F4F4F" stroke-width="1.3" stroke-dasharray="2.6 2"/></svg>'
     };
 
-    function navItem(kind, value, label, count, icon) {
+    function navItem(kind, value, label, count, icon, cls, attrs) {
       var active = state.view.kind === kind && state.view.value === value;
-      return '<button class="nav-item' + (active ? " active" : "") + '" data-kind="' + kind +
-        '" data-value="' + esc(value) + '">' + (icon || "") +
+      return '<button class="nav-item' + (cls || "") + (active ? " active" : "") + '" data-kind="' + kind +
+        '" data-value="' + esc(value) + '"' + (attrs || "") + '>' + (icon || "") +
         '<span class="nav-text">' + esc(label) + '</span>' +
         '<span class="nav-count">' + count + '</span></button>';
     }
@@ -962,11 +1057,14 @@
     function renderSidebar() {
       var c = counts();
       var am = countBy("author"), sm = countBy("series");
-      /* 题材计数按 genreOf（含 localStorage 覆盖层）统计 */
-      var gm = {};
+      /* 分类计数：一级按该一级下合法二级的书数，二级按精确 pair；空/非法归「未分类」 */
+      var cm1 = {}, cm2 = {}, unc = 0;
       allBooks().forEach(function (b) {
-        var v = genreOf(b);
-        if (v) gm[v] = (gm[v] || 0) + 1;
+        if (catHas(b.cat1, b.cat2)) {
+          cm1[b.cat1] = (cm1[b.cat1] || 0) + 1;
+          var k = b.cat1 + "|" + b.cat2;
+          cm2[k] = (cm2[k] || 0) + 1;
+        } else unc++;
       });
       /* 作者 / 丛书一律按名称递增（2026-10-01 定，原先按本数降序） */
       var authors = Object.keys(am).sort(function (a, b) {
@@ -975,18 +1073,28 @@
       var series = Object.keys(sm).sort(function (a, b) {
         return a.localeCompare(b, "zh-Hans-CN");
       });
-      /* 题材列表 = 字典 ∪ 书中实际出现的 genre（删字典项后书仍可从侧栏访问） */
-      var gset = [];
-      allGenres().forEach(function (g) { if (gset.indexOf(g) === -1) gset.push(g); });
-      Object.keys(gm).forEach(function (g) { if (gset.indexOf(g) === -1) gset.push(g); });
-      var h = '<div class="nav-group"><div class="nav-label">书目总览</div>' +
+      var h = '<div class="nav-group"><div class="nav-label">总览</div>' +
         navItem("all", "", "全部", c.all, ICONS.all) +
         navItem("status", "owned", "已购", c.owned, ICONS.owned) +
         navItem("status", "pending", "未购", c.pending, ICONS.pending) +
         navItem("status", "borrowed", "借阅", c.borrowed, ICONS.borrowed) +
         navItem("status", "digital", "电子", c.digital, ICONS.digital) +
-        '</div><div class="nav-group"><button class="nav-label nav-label-btn" id="genreManageBtn" title="点击管理题材">题材</button>';
-      gset.forEach(function (g) { h += navItem("genre", g, g, gm[g] || 0); });
+        '</div><div class="nav-group"><div class="nav-label">分类</div>';
+      CATS.forEach(function (cat) {
+        var open = !!state.catOpen[cat.name];
+        var active1 = state.view.kind === "category" && state.view.cat1 === cat.name;
+        h += '<button class="nav-item nav-cat1' + (open ? ' open' : '') + (active1 ? ' active' : '') +
+          '" data-cat-toggle="' + esc(cat.name) + '" aria-expanded="' + (open ? 'true' : 'false') + '">' +
+          '<svg class="nav-arrow" viewBox="0 0 12 12" fill="none">' +
+          '<path d="M4.2 2.5L7.8 6l-3.6 3.5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>' +
+          '<span class="nav-text">' + esc(cat.name) + '</span>' +
+          '<span class="nav-count">' + (cm1[cat.name] || 0) + '</span></button>';
+        if (open) cat.subs.forEach(function (s) {
+          h += navItem("category", cat.name + "|" + s, s, cm2[cat.name + "|" + s] || 0, "", " nav-cat2",
+            ' data-cat1="' + esc(cat.name) + '" data-cat2="' + esc(s) + '"');
+        });
+      });
+      h += navItem("uncat", "", "未分类", unc);
       h += '</div>';
       if (series.length) {
         h += '<div class="nav-group"><div class="nav-label">丛书</div>';
@@ -1063,7 +1171,7 @@
     /* ---------- 添加图书弹层 ---------- */
     function openAdd() {
       selectedDouban = null;
-      renderGenreOptions();
+      resetCatPicker("m");
       document.getElementById("addTitle").value = state.q.trim();
       document.getElementById("addIsbn").value = "";
       document.getElementById("addResultHead").innerHTML =
@@ -1072,7 +1180,7 @@
         '<p class="add-empty">输入书名或 ISBN 查重本地书库' +
         (doubanOnline ? '；点「搜索豆瓣」匹配候选版本。' : '；豆瓣离线（未启动 tools/_douban_server.py），可直接在下方手动录入。') + '</p>';
       var note = document.getElementById("manualNote");
-      if (note) note.textContent = "选中豆瓣版本后自动填充以下字段；题材请手动选择";
+      if (note) note.textContent = "选中豆瓣版本后自动填充以下字段；分类请手动选择";
       document.getElementById("addOverlay").hidden = false;
       document.getElementById("addTitle").focus();
     }
@@ -1279,6 +1387,7 @@
       });
     }
     function submitManual() {
+      function gv(id) { var el = document.getElementById(id); return el ? el.value : ""; }
       var title = document.getElementById("mTitle").value.trim();
       if (!title) { document.getElementById("mTitle").focus(); return; }
       var yearRaw = document.getElementById("mYear").value.trim();
@@ -1295,7 +1404,8 @@
         pages: (d && d.pages) || null,
         binding: (d && d.binding) || null,
         isbn: document.getElementById("mIsbn").value.trim(),
-        genre: document.getElementById("mGenre").value,
+        cat1: catHas(gv("mCat1"), gv("mCat2")) ? gv("mCat1") : "",
+        cat2: catHas(gv("mCat1"), gv("mCat2")) ? gv("mCat2") : "",
         series: document.getElementById("mSeries").value.trim() || (d && d.series) || "",
         status: "pending",
         addedAt: new Date().toISOString().slice(0, 10),
@@ -1327,94 +1437,12 @@
       ["mTitle", "mAuthor", "mSeries", "mYear", "mIsbn"].forEach(function (id) {
         document.getElementById(id).value = "";
       });
+      resetCatPicker("m");
       closeAdd();
       state.view = { kind: "all", value: "" };
       state.q = "";
       document.getElementById("searchInput").value = "";
       renderAll();
-    }
-
-    /* ---------- 题材管理 ---------- */
-    function renderGenreOptions(selected) {
-      var sel = document.getElementById("mGenre");
-      if (!sel) return;
-      var cur = selected || sel.value;
-      var gs = allGenres();
-      sel.innerHTML = gs.length
-        ? gs.map(function (g) {
-            return '<option' + (g === cur ? " selected" : "") + '>' + esc(g) + '</option>';
-          }).join("")
-        : '<option value="">请先添加题材</option>';
-    }
-    function genreCounts() {
-      var gm = {};
-      allBooks().forEach(function (b) {
-        var v = genreOf(b);
-        if (v) gm[v] = (gm[v] || 0) + 1;
-      });
-      return gm;
-    }
-    function openGenreManage() {
-      renderGenreList();
-      document.getElementById("genreOverlay").hidden = false;
-    }
-    function closeGenre() { document.getElementById("genreOverlay").hidden = true; }
-    function renderGenreList() {
-      var gm = genreCounts();
-      var gs = allGenres();
-      document.getElementById("genreList").innerHTML = gs.length
-        ? gs.map(function (g) {
-            return '<div class="genre-row" data-g="' + esc(g) + '">' +
-              '<span class="g-name">' + esc(g) + '</span>' +
-              '<span class="g-count">' + (gm[g] || 0) + ' 本</span>' +
-              '<button class="g-act" data-act="rename">重命名</button>' +
-              '<button class="g-act" data-act="del">删除</button></div>';
-          }).join("")
-        : '<p class="add-empty">还没有题材，在下方添加一个吧。</p>';
-    }
-    function genreRename(row, oldName) {
-      row.innerHTML = '<input class="f-input g-rename" id="gRenameInput" value="' + esc(oldName) + '">' +
-        '<button class="g-act" data-act="save">保存</button>' +
-        '<button class="g-act" data-act="cancel">取消</button>';
-      row.dataset.orig = oldName;
-      var inp = row.querySelector("#gRenameInput");
-      inp.focus(); inp.select();
-    }
-    function genreApplyRename(oldName, newName) {
-      if (!newName || newName === oldName) { renderGenreList(); return; }
-      var list = allGenres().slice();
-      var i = list.indexOf(oldName);
-      if (i > -1) list[i] = newName;
-      store.g.list = list;
-      allBooks().forEach(function (b) {
-        if (genreOf(b) === oldName) {
-          if (store.added.some(function (x) { return x.id === b.id; })) b.genre = newName;
-          else store.g.map[b.id] = newName;
-        }
-      });
-      saveStore();
-      renderGenreList(); renderAll(); renderGenreOptions();
-    }
-    function genreDelete(name) {
-      store.g.list = allGenres().filter(function (x) { return x !== name; });
-      allBooks().forEach(function (b) {
-        if (genreOf(b) === name) {
-          if (store.added.some(function (x) { return x.id === b.id; })) b.genre = "";
-          else store.g.map[b.id] = "";
-        }
-      });
-      saveStore();
-      renderGenreList(); renderAll(); renderGenreOptions();
-    }
-    function genreAdd() {
-      var inp = document.getElementById("gNew");
-      var name = inp.value.trim();
-      if (!name) { inp.focus(); return; }
-      if (allGenres().indexOf(name) > -1) { inp.value = ""; return; }
-      store.g.list = allGenres().concat([name]);
-      saveStore();
-      inp.value = "";
-      renderGenreList(); renderAll(); renderGenreOptions();
     }
 
     /* ---------- 云同步 ----------
@@ -1664,7 +1692,7 @@
        本机合并时「同 id 本机优先」会把空字段原样推回去——云端补全永远白补。
        条目其余字段（title 等）本机非空优先、空则用云端；两个字段都空的照旧空。 */
     var FILLABLE = ["translator", "subtitle", "publisher", "pubDate", "pages", "binding",
-      "isbn", "series", "doubanUrl", "cover"];
+      "isbn", "series", "doubanUrl", "cover", "cat1", "cat2"];
     function fillEmptyFields(local, remote) {
       if (!remote) return false;
       var touched = false;
@@ -1915,7 +1943,7 @@
       get.then(function (p) {
           if (!p) throw new Error("云端还没有数据");
           var n = p.added ? p.added.length : 0;
-          if (!confirm("用云端数据覆盖本机？本机现有的录入 / 标记 / 题材将被替换（云端共 " + n + " 本自定义图书，" + String(p.savedAt || "").replace("T", " ").slice(0, 16) + " 保存）。")) return;
+          if (!confirm("用云端数据覆盖本机？本机现有的录入 / 标记 / 分类将被替换（云端共 " + n + " 本自定义图书，" + String(p.savedAt || "").replace("T", " ").slice(0, 16) + " 保存）。")) return;
           applyCloudPayload(p);
           setCloudNote("已从云端恢复 " + n + " 本自定义图书。");
         })
@@ -1950,9 +1978,7 @@
 
     /* ---------- 图书详情弹层 ---------- */
     var detailId = null;
-    /* 题材的候选口径（字典 ∪ 书里出现过的题材 ∪ 当前值，首项「未分类」）
-       现只用于编辑态的自定义下拉 genreComboHTML；查看态题材是纯文本，
-       「点击即改」已于 2026-12-06 按用户要求移除——改题材统一走「编辑」弹层。 */
+    /* 分类查看态是纯文本（「一级 / 二级」，空 = 未分类）；改分类统一走「编辑」弹层里的两级选择器。 */
 
     function openDetail(id) {
       var b = findBook(id);
@@ -1977,8 +2003,8 @@
       var metaHTML = meta.map(function (m) {
         return '<div class="m-row"><span class="m-label">' + m[0] +
           '</span><span class="m-value">' + esc(m[1]) + '</span></div>';
-      }).join('') + '<div class="m-row"><span class="m-label">题材</span>' +
-        '<span class="m-value">' + esc(genreOf(b) || '—') + '</span></div>';
+      }).join('') + '<div class="m-row"><span class="m-label">分类</span>' +
+        '<span class="m-value">' + esc(catLabelOf(b)) + '</span></div>';
       var acts = '<button class="d-linkish" id="dUpload" title="选择本地图片作为封面">上传封面</button>' +
         '<input type="file" id="dUploadInput" accept="image/*" hidden>' +
         '<button class="d-linkish" id="dEdit" title="编辑图书信息">编辑</button>' +
@@ -1993,79 +2019,18 @@
       document.getElementById('detailOverlay').hidden = false;
     }
     function closeDetail() {
-      closeGenreCombo();   // 浮层是 fixed 定位，不随面板 hidden 一起消失，必须显式收起
+      closeCatPops();   // 浮层是 fixed 定位，不随面板 hidden 一起消失，必须显式收起
       document.getElementById('detailOverlay').hidden = true;
       detailId = null;
     }
-    /* 编辑态题材下拉：button + 浮层列表。隐藏域 #edGenre 存当前值，
-       saveDetailEdit 的读法（getElementById('edGenre').value）保持不变。
-       候选 = 题材字典 ∪ 书里出现过的题材 ∪ 当前值，首项「未分类」。 */
-    function genreComboHTML(b) {
-      var cur = genreOf(b);
-      var opts = [];
-      allGenres().forEach(function (g) { if (g && opts.indexOf(g) === -1) opts.push(g); });
-      allBooks().forEach(function (x) {
-        var g = genreOf(x);
-        if (g && opts.indexOf(g) === -1) opts.push(g);
-      });
-      if (cur && opts.indexOf(cur) === -1) opts.push(cur);
-      function opt(v, label) {
-        return '<div class="d-combo-opt' + (v === cur ? ' selected' : '') + '" role="option" data-value="' +
-          esc(v) + '">' + esc(label) + '</div>';
-      }
-      return '<div class="m-row"><span class="m-label">题材</span>' +
-        '<div class="d-combo">' +
-        '<button type="button" class="d-combo-btn f-input" id="edGenreBtn" aria-haspopup="listbox" aria-expanded="false">' +
-        '<span class="d-combo-text">' + esc(cur || '未分类') + '</span>' +
-        '<svg class="d-combo-arrow" viewBox="0 0 12 12" fill="none">' +
-        '<path d="M3 4.7l3 3 3-3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>' +
-        '</button><input type="hidden" id="edGenre" value="' + esc(cur) + '">' +
-        '<div class="d-combo-list" id="edGenreList" role="listbox" hidden>' +
-        opt('', '未分类') + opts.map(function (g) { return opt(g, g); }).join('') +
-        '</div></div></div>';
-    }
-    /* 开/关浮层。open 省略 = 切换。返回「本次是否真的关掉了一个打开着的浮层」——
-       Esc 处理靠它区分「先收下拉」与「关整个详情」。 */
-    function toggleGenreCombo(open) {
-      var list = document.getElementById('edGenreList'), btn = document.getElementById('edGenreBtn');
-      if (!list || !btn) return false;
-      var willOpen = (open === undefined) ? list.hidden : !!open;
-      if (!willOpen) {
-        var was = !list.hidden;
-        list.hidden = true;
-        btn.classList.remove('is-open');
-        btn.setAttribute('aria-expanded', 'false');
-        return was;
-      }
-      var r = btn.getBoundingClientRect();
-      list.style.left = r.left + 'px';
-      list.style.width = r.width + 'px';
-      /* 默认向下展开；下方空间不足且上方更宽裕时向上（列表最高 268 + 间距） */
-      var up = (window.innerHeight - r.bottom < 300) && (r.top > window.innerHeight - r.bottom);
-      list.style.top = up ? '' : (r.bottom + 6) + 'px';
-      list.style.bottom = up ? (window.innerHeight - r.top + 6) + 'px' : '';
-      list.hidden = false;
-      btn.classList.add('is-open');
-      btn.setAttribute('aria-expanded', 'true');
-      var sel = list.querySelector('.d-combo-opt.selected');
-      if (sel) list.scrollTop = Math.max(0, sel.offsetTop - list.clientHeight / 2);   // 不用 scrollIntoView：会连带滚动面板
-      return true;
-    }
-    function closeGenreCombo() {
-      var list = document.getElementById('edGenreList');
-      if (list && !list.hidden) return toggleGenreCombo(false);   // 必须把结果带回去，Esc 才知道「刚收起过浮层」
-      return false;
-    }
-    function pickGenreCombo(opt) {
-      var hid = document.getElementById('edGenre');
-      if (!hid) return;
-      hid.value = opt.dataset.value;
-      var txt = document.querySelector('#edGenreBtn .d-combo-text');
-      if (txt) txt.textContent = opt.dataset.value || '未分类';
-      document.querySelectorAll('#edGenreList .d-combo-opt').forEach(function (o) {
-        o.classList.toggle('selected', o === opt);
-      });
-      toggleGenreCombo(false);
+    /* 编辑态分类行：两级选择器，隐藏域 #edCat1 / #edCat2 存当前值，
+       saveDetailEdit 随「保存」一并读写；与「添加图书」的选择器同结构同交互。 */
+    function catFieldHTML(b) {
+      var valid = catHas(b.cat1, b.cat2);
+      return '<div class="m-row"><span class="m-label">分类</span>' +
+        '<div class="d-combo" data-catpicker="ed" id="edCatWrap">' +
+        catPickerInner('ed', valid ? b.cat1 : '', valid ? b.cat2 : '') +
+        '</div></div>';
     }
     /* 取「可编辑」的那本书：added 里直接改；种子书来自静态 books.js，改不了文件，
        首次编辑时整本复制进 added（allBooks 同 id 以 added 为准，不会出现两本） */
@@ -2106,7 +2071,7 @@
         f('页数', 'edPages', b.pages ? String(b.pages) : '') +
         f('装帧', 'edBinding', b.binding) +
         f('丛书', 'edSeries', b.series) +
-        genreComboHTML(b);
+        catFieldHTML(b);
       document.getElementById('detailPanel').innerHTML =
         '<div class="d-row">' + cover +
         '<div class="d-info"><div class="d-head"><h2>编辑图书信息</h2></div>' +
@@ -2120,7 +2085,7 @@
       if (t) t.focus();
     }
     /* 保存编辑。校验只有一条（书名非空）；出版年顺手解出 year（详情/排序都读它）。
-       题材不在此处提交（编辑态 edGenre 随「保存」一并写入）。落盘失败整本回滚。 */
+       分类随「保存」一并提交（编辑态隐藏域 #edCat1 / #edCat2；只接受分类表里的合法组合）。落盘失败整本回滚。 */
     function saveDetailEdit() {
       if (!detailId || !document.getElementById('edTitle')) return;
       var b = editableBook(detailId);
@@ -2142,23 +2107,15 @@
       b.pages = pages ? parseInt(pages, 10) : null;
       b.binding = g('edBinding') || null;
       b.series = g('edSeries') || null;
-      /* 题材随「保存」一并提交（编辑态下拉值存独立隐藏域 #edGenre，无即时保存监听）。
-         写入规则：清成未分类写空串、恰好是本书原题材就删覆盖层键（避免冗余覆盖） */
-      var ge = document.getElementById('edGenre');
-      var prevG = store.g.map[detailId];
-      var hadG = Object.prototype.hasOwnProperty.call(store.g.map, detailId);
-      if (ge) {
-        var gv = ge.value;
-        if (gv !== genreOf(b)) {
-          if (gv && gv === (b.genre || '')) delete store.g.map[detailId];
-          else store.g.map[detailId] = gv;
-        }
-      }
+      /* 分类随「保存」一并提交（编辑态两级选择器的值存隐藏域 #edCat1 / #edCat2，无即时保存监听）。
+         只接受分类表内的合法「一级 + 二级」组合；不合法（含空）就清成未分类 */
+      var c1 = g('edCat1'), c2 = g('edCat2');
+      b.cat1 = catHas(c1, c2) ? c1 : "";
+      b.cat2 = catHas(c1, c2) ? c2 : "";
       if (!saveStore()) {
         var keep = JSON.parse(snap);
         Object.keys(b).forEach(function (k) { delete b[k]; });
         Object.keys(keep).forEach(function (k) { b[k] = keep[k]; });
-        if (hadG) store.g.map[detailId] = prevG; else delete store.g.map[detailId];
         return;
       }
       renderAll();
@@ -2191,10 +2148,18 @@
     });
 
     document.getElementById("nav").addEventListener("click", function (e) {
-      if (e.target.closest("#genreManageBtn")) { openGenreManage(); setNavOpen(false); return; }
+      /* 一级分类：只负责展开 / 收起二级列表，不切换筛选视图 */
+      var tog = e.target.closest("[data-cat-toggle]");
+      if (tog) {
+        var cname = tog.dataset.catToggle;
+        state.catOpen[cname] = !state.catOpen[cname];
+        renderSidebar();
+        return;
+      }
       var btn = e.target.closest(".nav-item");
       if (!btn) return;
-      state.view = { kind: btn.dataset.kind, value: btn.dataset.value || "" };
+      state.view = { kind: btn.dataset.kind, value: btn.dataset.value || "",
+        cat1: btn.dataset.cat1 || "", cat2: btn.dataset.cat2 || "" };
       renderAll();
       setNavOpen(false);
     });
@@ -2225,12 +2190,8 @@
 
     /* 详情面板：删除（两段确认，innerHTML 重建，用委托） */
     document.getElementById('detailPanel').addEventListener('click', function (e) {
-      /* 题材下拉（编辑态）：触发块切换、选项选中、点其它区域收起 */
-      if (e.target.closest('#edGenreBtn')) { toggleGenreCombo(); return; }
-      var gOpt = e.target.closest('#edGenreList .d-combo-opt');
-      if (gOpt) { pickGenreCombo(gOpt); return; }
-      if (e.target.closest('#edGenreList')) return;
-      closeGenreCombo();
+      /* 分类选择器（编辑态）由全局委托统一处理（click/mouseover）；点在其内部时不走下面逻辑 */
+      if (e.target.closest('#edCatWrap') || e.target.closest('.cat-pop')) return;
       var del = e.target.closest('#dDel');
       if (del) {
         if (del.dataset.armed) {
@@ -2293,8 +2254,37 @@
       });
     });
 
-    /* 题材管理弹层 */
-    document.getElementById("btnCloseGenre").addEventListener("click", closeGenre);
+    /* 两级分类选择器：全局委托（详情编辑态与添加表单共用同一 DOM 结构与逻辑）。
+       点触发块开/关浮层；点一级项显示二级列（移动端手指点击走这里）；
+       鼠标悬停一级项（mouseover）也显示对应二级列；点二级项完成选定。 */
+    document.addEventListener('click', function (e) {
+      var btn = e.target.closest('.cat-btn');
+      if (btn) {
+        var w0 = btn.closest('.d-combo');
+        if (w0) toggleCatPop(w0);
+        return;
+      }
+      var opt2 = e.target.closest('.cat2-opt');
+      if (opt2) {
+        var w2 = opt2.closest('.d-combo');
+        if (w2) pickCat(w2, opt2.dataset.cat1, opt2.dataset.cat2);
+        return;
+      }
+      var opt1 = e.target.closest('.cat1-opt');
+      if (opt1) {
+        var w1 = opt1.closest('.d-combo');
+        if (w1) showCatSubs(w1, opt1.dataset.cat1);
+        return;
+      }
+      if (!e.target.closest('.cat-pop')) closeCatPops();
+    });
+    document.addEventListener('mouseover', function (e) {
+      var o = e.target.closest('.cat-pop .cat1-opt');
+      if (!o) return;
+      var w = o.closest('.d-combo');
+      if (w) showCatSubs(w, o.dataset.cat1);
+    });
+
     document.getElementById("btnCloud").addEventListener("click", openCloud);
     document.getElementById("btnCloseCloud").addEventListener("click", closeCloud);
     document.getElementById("btnCloudUp").addEventListener("click", cloudUpload);
@@ -2308,41 +2298,6 @@
       s.hidden = !nowOpen;
       this.textContent = (nowOpen ? "▾ " : "▸ ") + "口令是什么 · 说明";
     });
-    document.getElementById("btnGenreAdd").addEventListener("click", genreAdd);
-    document.getElementById("gNew").addEventListener("keydown", function (e) {
-      if (e.key === "Enter") genreAdd();
-    });
-    document.getElementById("genreList").addEventListener("click", function (e) {
-      var row = e.target.closest(".genre-row");
-      if (!row) return;
-      var act = e.target.closest(".g-act");
-      if (!act) return;
-      var kind = act.dataset.act;
-      if (kind === "rename") {
-        genreRename(row, row.dataset.orig || row.dataset.g);
-      } else if (kind === "cancel") {
-        renderGenreList();
-      } else if (kind === "save") {
-        var inp = row.querySelector("#gRenameInput");
-        genreApplyRename(row.dataset.orig || row.dataset.g, inp ? inp.value.trim() : "");
-      } else if (kind === "del") {
-        if (act.dataset.armed) {
-          genreDelete(row.dataset.g);
-        } else {
-          act.dataset.armed = "1";
-          act.textContent = "确认删除";
-          act.classList.add("confirm");
-          setTimeout(function () {
-            if (act.isConnected) {
-              delete act.dataset.armed;
-              act.textContent = "删除";
-              act.classList.remove("confirm");
-            }
-          }, 3000);
-        }
-      }
-    });
-
     document.getElementById("btnAdd").addEventListener("click", openAdd);
     document.getElementById("btnCloseAdd").addEventListener("click", closeAdd);
     document.getElementById("btnSearchDouban").addEventListener("click", searchDouban);
@@ -2385,7 +2340,7 @@
     });
 
     [["statusOverlay", closeStatus], ["addOverlay", closeAdd], ["detailOverlay", closeDetail],
-     ["genreOverlay", closeGenre], ["cloudOverlay", closeCloud]].forEach(function (pair) {
+     ["cloudOverlay", closeCloud]].forEach(function (pair) {
       var ov = document.getElementById(pair[0]);
       ov.addEventListener("mousedown", function (e) {
         if (e.target === e.currentTarget) pair[1]();
@@ -2399,7 +2354,7 @@
     var TOUCH_MAX = 1023;
     function isTouchLayout() { return window.innerWidth <= TOUCH_MAX; }
     function anyOverlayOpen() {
-      return ["statusOverlay", "addOverlay", "detailOverlay", "genreOverlay", "cloudOverlay"]
+      return ["statusOverlay", "addOverlay", "detailOverlay", "cloudOverlay"]
         .some(function (id) { return !document.getElementById(id).hidden; });
     }
     /* 拖动/长按结束后浏览器还会补一个 click —— 不吞掉就会"拖完抽屉顺手点开了详情"。
@@ -2586,8 +2541,8 @@
 
     document.addEventListener("keydown", function (e) {
       if (e.key === "Escape") {
-        if (closeGenreCombo()) return;   // 题材浮层开着：Esc 只收浮层，不关详情
-        setNavOpen(false); closeStatus(); closeAdd(); closeDetail(); closeGenre(); closeCloud();
+        if (closeCatPops()) return;   // 分类浮层开着：Esc 只收浮层，不关详情
+        setNavOpen(false); closeStatus(); closeAdd(); closeDetail(); closeCloud();
       }
     });
 
@@ -2595,6 +2550,7 @@
     var meta = window.BOOK_META || {};
     updateFootUpdated();
     document.getElementById("footVersion").textContent = meta.version || "v1.0";
+    resetCatPicker("m");   /* 添加表单的分类选择器：默认空（未分类），由用户手动选两级 */
     /* 启动就收敛一次覆盖层：否则旧版留下的残留（删书没清 cover/status/g.map）
        要等到下次云同步才清掉，中间一直挂在 localStorage 里。只在真有残留时写回。
        封面必须先读进内存（coverOf 是同步的），否则首屏渲染会漏掉 IDB 里的封面；
