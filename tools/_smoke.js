@@ -451,15 +451,21 @@ async function pickCat(page, c1, c2) {
   await page.click('#edCatBtn'); await sleep(250);
   const pop0 = await page.evaluate(() => {
     const pop = document.getElementById('edCatPop');
+    const c1 = pop.querySelector('.cat-col1');
     const c2 = pop.querySelector('.cat-col2');
     return { open: !pop.hidden,
              l1: [...pop.querySelectorAll('.cat1-opt')].map(x => x.dataset.cat1),
              l2Hidden: c2.hidden, l2Count: c2.querySelectorAll('.cat2-opt').length,
-             active: (pop.querySelector('.cat1-opt.active') || {}).dataset ? pop.querySelector('.cat1-opt.active').dataset.cat1 : '' };
+             active: (pop.querySelector('.cat1-opt.active') || {}).dataset ? pop.querySelector('.cat1-opt.active').dataset.cat1 : '',
+             rowGap: getComputedStyle(c1).rowGap,
+             bgs: [...c1.querySelectorAll('.cat1-opt')].map(x => getComputedStyle(x).backgroundColor) };
   });
   ok('W9b 点开默认只弹一级分类（3 项 + 当前一级高亮），二级尚未展开',
     pop0.open && pop0.l1.join(',') === '自然科学,社会科学,形式科学' &&
     pop0.l2Hidden && pop0.l2Count === 0 && pop0.active === '社会科学', JSON.stringify(pop0));
+  ok('W9b2 分类标签默认纯白底（无灰底/阴影灰块），一级列选项上下间距 0px',
+    pop0.rowGap === '0px' && pop0.bgs.length === 3 && pop0.bgs.every(v => v === 'rgb(255, 255, 255)'),
+    JSON.stringify({ gap: pop0.rowGap, bgs: pop0.bgs }));
   await page.hover('#edCatPop .cat1-opt[data-cat1="社会科学"]'); await sleep(250);
   const pop1 = await page.evaluate(() => {
     const pop = document.getElementById('edCatPop');
@@ -467,11 +473,20 @@ async function pickCat(page, c1, c2) {
     return { hidden: c2.hidden,
              opts: [...c2.querySelectorAll('.cat2-opt')].map(x => x.dataset.cat2),
              selected: (c2.querySelector('.cat2-opt.selected') || {}).dataset ?
-               c2.querySelector('.cat2-opt.selected').dataset.cat2 : '' };
+               c2.querySelector('.cat2-opt.selected').dataset.cat2 : '',
+             rowGap: getComputedStyle(c2).rowGap,
+             c1Bgs: [...pop.querySelectorAll('.cat-col1 .cat1-opt')].map(x => getComputedStyle(x).backgroundColor),
+             c2Bgs: [...c2.querySelectorAll('.cat2-opt')].map(x => getComputedStyle(x).backgroundColor) };
   });
   ok('W9c 鼠标悬停一级分类 → 展开对应二级（14 个，当前二级高亮）',
     !pop1.hidden && pop1.opts.length === 14 && pop1.opts.indexOf('文学') > -1 &&
     pop1.selected === '文学', JSON.stringify(pop1));
+  ok('W9c2 仅悬停的那个分类显浅灰底（其余纯白），二级列上下间距 0px 且选中项不常驻灰底',
+    pop1.c1Bgs.filter(v => v === 'rgb(240, 240, 241)').length === 1 &&
+    pop1.c1Bgs.filter(v => v === 'rgb(255, 255, 255)').length === 2 &&
+    pop1.rowGap === '0px' &&
+    pop1.c2Bgs.every(v => v === 'rgb(255, 255, 255)'),
+    JSON.stringify({ rowGap: pop1.rowGap, c1: pop1.c1Bgs, c2w: pop1.c2Bgs.filter(v => v === 'rgb(255, 255, 255)').length }));
   await page.keyboard.press('Escape'); await sleep(200);
   ok('W9d Esc 只收起分类浮层，详情仍在',
     (await page.$eval('#edCatPop', n => n.hidden)) &&
