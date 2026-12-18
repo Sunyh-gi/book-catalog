@@ -2337,7 +2337,7 @@
     },
     {
       "id": "b-1794643734371",
-      "title": "一线：县域治理的底层逻辑",
+      "title": "一线",
       "author": "杨华",
       "translator": "",
       "subtitle": "县域治理的底层逻辑",
@@ -2348,7 +2348,7 @@
       "binding": "平装带外护封",
       "isbn": "9787201217208",
       "genre": "政治",
-      "series": "",
+      "series": null,
       "status": "pending",
       "addedAt": "2026-11-14",
       "doubanUrl": "https://book.douban.com/subject/38935027/",
@@ -3299,5 +3299,5 @@
     "b-1790361106462": "covers/cloud/b-1790361106462.jpg",
     "b-1796121953913": "covers/cloud/b-1796121953913.jpg"
   },
-  "savedAt": "2026-12-18T08:55:35.084Z"
+  "savedAt": "2026-12-18T09:15:10.550Z"
 }
