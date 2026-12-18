@@ -159,6 +159,13 @@ async function pickCat(page, c1, c2) {
       cl = getComputedStyle(logo), csr = getComputedStyle(ratingEl);
     const uc = getComputedStyle(u.querySelector('.c-douban .c-rating'));
     const ur = u.querySelector('.c-douban .c-rating');
+    /* 取 transform: translateY 的像素值（浏览器返回 matrix(a,b,c,d,tx,ty)） */
+    const ty = el => {
+      const t = getComputedStyle(el).transform;
+      if (!t || t === 'none') return 0;
+      const m = t.match(/matrix\(([^)]+)\)/);
+      return m ? parseFloat(m[1].split(',')[5]) : null;
+    };
     return {
       n: cards.length, found: true, text: sub.textContent.trim(), titleAttr: sub.getAttribute('title'),
       order: [...c.querySelector('.info').children].map(x => x.className).join(','),
@@ -170,8 +177,9 @@ async function pickCat(page, c1, c2) {
       metaJustify: cm.justifyContent, metaAlign: cm.alignItems,
       logoFile: logo.getAttribute('src'), logoW: cl.width, logoH: cl.height,
       rating: ratingEl.textContent.trim(),
+      authTy: ty(auth), ratingTy: ty(ratingEl),
       unratedCls: u.querySelector('.c-douban').classList.contains('unrated'),
-      unratedText: ur.textContent, unratedTop: uc.top,
+      unratedText: ur.textContent, unratedTy: ty(ur),
       dotInMeta: !!(dot && meta.contains(dot)),
     };
   });
@@ -179,7 +187,7 @@ async function pickCat(page, c1, c2) {
     subInfo.found && subInfo.n === 3 && subInfo.text === '从动物到上帝' &&
     subInfo.titleAttr === '从动物到上帝' &&
     subInfo.order === 'c-title,c-sub,c-meta', JSON.stringify(subInfo));
-  ok('A8b 副标题与底部信息行样式区分（12px 深灰无竖线；底部 10px 左对齐，作者→豆瓣→圆点）',
+  ok('A8b 副标题与底部信息行样式区分（12px 深灰无竖线；底部 10px 左对齐，作者→豆瓣→圆点；字形视觉上移 -0.3/-0.5px）',
     subInfo.subSize === '12px' && subInfo.subColor === 'rgb(90, 90, 90)' &&
     subInfo.subBorder === '0px' && subInfo.subPad === '0px' &&
     subInfo.authSize === '10px' && subInfo.authColor === 'rgb(147, 147, 147)' &&
@@ -189,10 +197,13 @@ async function pickCat(page, c1, c2) {
     subInfo.metaOrder === 'c-author,c-douban,dot-owned' &&
     subInfo.titleHasDot === false && subInfo.dotInMeta === true &&
     subInfo.logoFile === 'douban-logo.png' && subInfo.logoW === '10px' && subInfo.logoH === '10px' &&
-    subInfo.rating === '9.4', JSON.stringify(subInfo));
-  ok('A8c 无评分显示「  -  」（前两空格+短横线+后一空格）且横线垂直校准',
+    subInfo.rating === '9.4' &&
+    Math.abs(subInfo.authTy - (-0.3)) < 0.01 && Math.abs(subInfo.ratingTy - (-0.5)) < 0.01,
+    JSON.stringify(subInfo));
+  ok('A8c 无评分显示「  -  」（前两空格+短横线+后一空格）且横线视觉校准 -1.2px',
     subInfo.unratedCls && subInfo.unratedText === '\u00A0\u00A0-\u00A0' &&
-    subInfo.unratedTop === '-1px', JSON.stringify({ cls: subInfo.unratedCls, txt: subInfo.unratedText, top: subInfo.unratedTop }));
+    Math.abs(subInfo.unratedTy - (-1.2)) < 0.01,
+    JSON.stringify({ cls: subInfo.unratedCls, txt: subInfo.unratedText, ty: subInfo.unratedTy }));
 
   const firstTitle = await page.$eval('.grid .card .c-title', n => n.textContent.trim());
   const expectFirst = await page.evaluate(() => {
