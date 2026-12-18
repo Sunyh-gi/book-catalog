@@ -27,6 +27,7 @@ if (!TOKEN) { console.error("缺少 token：请把 GitHub PAT（Fine-grained，C
 
 const STATIC = [
   "index.html",
+  "douban-logo.png",
   "data/books.js",
   "README.md",
   ".gitignore",
