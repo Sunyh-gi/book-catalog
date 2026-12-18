@@ -178,7 +178,7 @@ async function pickCat(page, c1, c2) {
       logoFile: logo.getAttribute('src'), logoW: cl.width, logoH: cl.height,
       rating: ratingEl.textContent.trim(),
       authMr: ca.marginRight, doubanGap: cdb.columnGap, doubanMr: cdb.marginRight,
-      authTy: ty(auth), ratingTy: ty(ratingEl),
+      authTy: ty(auth), ratingTy: ty(ratingEl), logoTy: ty(logo), dotTy: ty(dot),
       unratedCls: u.querySelector('.c-douban').classList.contains('unrated'),
       unratedText: ur.textContent, unratedTy: ty(ur),
       dotInMeta: !!(dot && meta.contains(dot)),
@@ -188,48 +188,40 @@ async function pickCat(page, c1, c2) {
     subInfo.found && subInfo.n === 3 && subInfo.text === '从动物到上帝' &&
     subInfo.titleAttr === '从动物到上帝' &&
     subInfo.order === 'c-title,c-sub,c-meta', JSON.stringify(subInfo));
-  ok('A8b 副标题与底部信息行样式区分（12px 深灰无竖线；底部 10px 左对齐，作者→豆瓣→圆点；字形视觉上移 -0.3/-0.5px）',
+  ok('A8b 副标题与底部信息行样式区分（12px 深灰无竖线；底部 10px 左对齐，作者→豆瓣→圆点；文字不位移，logo/圆点下移 0.5px 对文字墨迹中心）',
     subInfo.subSize === '12px' && subInfo.subColor === 'rgb(90, 90, 90)' &&
     subInfo.subBorder === '0px' && subInfo.subPad === '0px' &&
     subInfo.authSize === '10px' && subInfo.authColor === 'rgb(147, 147, 147)' &&
     (subInfo.metaJustify === 'flex-start' || subInfo.metaJustify === 'flow-start') &&
     subInfo.metaAlign === 'center' &&
-    subInfo.metaPad === '6px' && parseFloat(subInfo.metaGap) >= 0 &&
-    parseFloat(subInfo.metaPad) > parseFloat(subInfo.subGap) &&
+    subInfo.metaGap === '6px' && subInfo.metaPad === '0px' &&
     subInfo.metaOrder === 'c-author,c-douban,dot-owned' &&
     subInfo.titleHasDot === false && subInfo.dotInMeta === true &&
     subInfo.logoFile === 'douban-logo.png' && subInfo.logoW === '10px' && subInfo.logoH === '10px' &&
     subInfo.rating === '9.4' &&
     subInfo.authMr === '6px' && subInfo.doubanGap === '4px' && subInfo.doubanMr === '6px' &&
-    Math.abs(subInfo.authTy - (-0.3)) < 0.01 && Math.abs(subInfo.ratingTy - (-0.5)) < 0.01,
+    Math.abs(subInfo.authTy) < 0.01 && Math.abs(subInfo.ratingTy) < 0.01 &&
+    Math.abs(subInfo.logoTy - 0.5) < 0.01 && Math.abs(subInfo.dotTy - 0.5) < 0.01,
     JSON.stringify(subInfo));
-  ok('A8c 无评分显示「  -  」（前两空格+短横线+后一空格）且横线视觉校准 -1.2px',
+  ok('A8c 无评分显示「  -  」（前两空格+短横线+后一空格）且横线视觉校准 -1px',
     subInfo.unratedCls && subInfo.unratedText === '\u00A0\u00A0-\u00A0' &&
-    Math.abs(subInfo.unratedTy - (-1.2)) < 0.01,
+    Math.abs(subInfo.unratedTy - (-1)) < 0.01,
     JSON.stringify({ cls: subInfo.unratedCls, txt: subInfo.unratedText, ty: subInfo.unratedTy }));
-  /* A8d 同一行内带副标题与不带副标题书卡的底部信息行必须齐平（用户反馈：带副标题的底栏靠下） */
-  const rowAlign = await page.evaluate(() => {
+  /* A8d 底部信息行跟随各自标题/副标题（间距 6px），不贴卡片底、不被拉齐到同一高度（2026-12-18 深夜用户定） */
+  const flowAlign = await page.evaluate(() => {
     const cards = [...document.querySelectorAll('.grid .card')];
-    const rows = new Map();
-    cards.forEach(c => {
-      const k = Math.round(c.getBoundingClientRect().top);
-      if (!rows.has(k)) rows.set(k, []);
-      rows.get(k).push(c);
+    const details = cards.map(c => {
+      const info = c.querySelector('.info');
+      const last = c.querySelector('.c-sub') || c.querySelector('.c-title');
+      const meta = c.querySelector('.c-meta');
+      const gap = meta.getBoundingClientRect().top - last.getBoundingClientRect().bottom;
+      return { title: c.querySelector('.c-title').textContent, hasSub: !!c.querySelector('.c-sub'),
+        gap: +gap.toFixed(2), infoDisplay: getComputedStyle(info).display };
     });
-    let mixed = 0, bad = 0, details = [];
-    rows.forEach(list => {
-      const hasSub = list.some(c => c.querySelector('.c-sub'));
-      const noSub = list.some(c => !c.querySelector('.c-sub'));
-      if (hasSub && noSub) mixed++;
-      const bottoms = list.map(c => c.querySelector('.c-meta').getBoundingClientRect().bottom);
-      const diff = Math.max(...bottoms) - Math.min(...bottoms);
-      if (list.length > 1 && diff > 0.6) bad++;
-      details.push({ n: list.length, sub: hasSub, diff: +diff.toFixed(2) });
-    });
-    return { mixed, bad, details };
+    return { bad: details.filter(d => Math.abs(d.gap - 6) > 0.6 || d.infoDisplay === 'flex').length, details };
   });
-  ok('A8d 同一行带副标题与不带副标题书卡的底部信息行齐平（.info 撑满 + margin-top:auto）',
-    rowAlign.mixed > 0 && rowAlign.bad === 0, JSON.stringify(rowAlign));
+  ok('A8d 底部信息行紧跟各自标题/副标题 6px（.info 不撑满、不贴底对齐）',
+    flowAlign.bad === 0, JSON.stringify(flowAlign.details.filter(d => Math.abs(d.gap - 6) > 0.6 || d.infoDisplay === 'flex')));
 
   const firstTitle = await page.$eval('.grid .card .c-title', n => n.textContent.trim());
   const expectFirst = await page.evaluate(() => {
