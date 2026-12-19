@@ -3286,6 +3286,27 @@
       "addedAt": "2026-12-19",
       "doubanUrl": "https://book.douban.com/subject/36699200/",
       "cover": ""
+    },
+    {
+      "id": "b-1797704680832",
+      "title": "自然地理学",
+      "author": "王建",
+      "translator": "",
+      "subtitle": null,
+      "rating": null,
+      "publisher": "科学出版社",
+      "year": 2024,
+      "pubDate": "2024-06",
+      "pages": 556,
+      "binding": "平装",
+      "isbn": "9787030788290",
+      "cat1": "自然科学",
+      "cat2": "地球科学",
+      "series": "",
+      "status": "pending",
+      "addedAt": "2026-12-19",
+      "doubanUrl": "https://book.douban.com/subject/36963633/",
+      "cover": ""
     }
   ],
   "g": {
@@ -3497,7 +3518,8 @@
     "b-1797610285187": "covers/cloud/b-1797610285187.jpg",
     "b-1797612544412": "covers/cloud/b-1797612544412.jpg",
     "b-1797671557967": "covers/cloud/b-1797671557967.jpg",
-    "b-1797703206195": "covers/cloud/b-1797703206195.jpg"
+    "b-1797703206195": "covers/cloud/b-1797703206195.jpg",
+    "b-1797704680832": "covers/cloud/b-1797704680832.jpg"
   },
-  "savedAt": "2026-12-19T18:00:11.213Z"
+  "savedAt": "2026-12-19T18:24:46.459Z"
 }
