@@ -412,6 +412,9 @@
     .add-results, .add-row, .add-info, .result-head, .form-grid { min-width: 0; }
     .form-grid > * { min-width: 0; }
     .result-head { flex-wrap: wrap; }
+    /* 防手机浏览器聚焦输入框自动放大页面（Edge/Safari 对 <16px 字号会 zoom） */
+    html, body { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+    input, select, textarea { font-size: 16px !important; }
     #addTitle { flex: 1 1 100%; }
     #addIsbn { width: auto; flex: 1 1 120px; }
     .form-grid { grid-template-columns: 1fr; }
@@ -1230,7 +1233,9 @@
       var note = document.getElementById("manualNote");
       if (note) note.textContent = "选中豆瓣版本后自动填充以下字段；分类请手动选择";
       document.getElementById("addOverlay").hidden = false;
-      document.getElementById("addTitle").focus();
+      /* 手机端不自动聚焦：Edge/Safari 在 <16px 输入框聚焦时会放大页面并顶起键盘，
+         看起来像弹层溢出屏幕（2026-12-21 用户反馈实测）。桌面端保持自动聚焦。 */
+      if (!isTouchLayout()) document.getElementById("addTitle").focus();
     }
     function closeAdd() { document.getElementById("addOverlay").hidden = true; }
 
