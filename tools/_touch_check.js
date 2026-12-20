@@ -387,8 +387,34 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     })).then(r => r.popHidden && r.text === '社会科学 / 社会学' && r.v1 === '社会科学' && r.v2 === '社会学'));
   await reset();
 
+  /* ---------- 场景 I：添加图书弹层不超出手机视口（2026-12-21 用户报卡片太大） ---------- */
+  console.log('\n[8/9] 场景 I：添加图书弹层适配手机宽度');
+  for (const vp of [{ w: 390, h: 844 }, { w: 320, h: 568 }]) {
+    await useMobile(vp.w, vp.h);
+    await page.evaluate(() => { document.getElementById('btnAdd').click(); });
+    await sleep(300);
+    const box = await page.evaluate(() => {
+      const panel = document.querySelector('#addOverlay .add-panel');
+      const p = panel.getBoundingClientRect();
+      const close = document.getElementById('btnCloseAdd').getBoundingClientRect();
+      const search = document.getElementById('btnSearchDouban').getBoundingClientRect();
+      return {
+        left: p.left, right: p.right, top: p.top, bottom: p.bottom,
+        sw: panel.scrollWidth, cw: panel.clientWidth,
+        closeRight: close.right, closeLeft: close.left, closeTop: close.top,
+        searchRight: search.right, iw: innerWidth, ih: innerHeight,
+      };
+    });
+    ok('I' + (vp.w === 390 ? '1' : '2') + ' ' + vp.w + 'px 下添加图书弹层完整落在屏幕内且可滚动',
+      box.left >= 0 && box.right <= box.iw + 0.5 && box.top >= 0 && box.bottom <= box.ih + 0.5 &&
+      box.sw <= box.cw + 1 && box.closeLeft >= 0 && box.closeRight <= box.iw + 0.5 &&
+      box.closeTop >= 0 && box.searchRight <= box.iw + 0.5,
+      JSON.stringify(box));
+    await reset();
+  }
+
   /* ---------- 场景 F：桌面档不受影响 ---------- */
-  console.log('\n[8/8] 场景 F：桌面档不受影响');
+  console.log('\n[9/9] 场景 F：桌面档不受影响');
   await page.setViewport({ width: 1440, height: 900, isMobile: false, hasTouch: false });
   await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
   await sleep(500);
