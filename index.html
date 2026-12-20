@@ -1373,8 +1373,14 @@
     }
     function fillForm(d) {
       function set(id, v) { var el = document.getElementById(id); if (el) el.value = (v == null ? "" : v); }
+      /* 豆瓣选中导入：若接口标题仍带「主标题 : 副标题」，拆开分别填入标题与副标题；
+         接口已给 subtitle 时优先用它，标题里拆出的副标题作兜底（2026-12-21 用户定） */
+      var ts = splitTitleSub(d.title);
+      var sub = String(d.subtitle || "").trim() || ts.sub || "";
+      d.title = ts.title;
+      d.subtitle = sub || null;
       set("mTitle", d.title);
-      set("mSubtitle", d.subtitle || "");
+      set("mSubtitle", sub);
       set("mAuthor", d.author || "");
       set("mPublisher", d.publisher || "");
       set("mYear", d.pubDate || d.year || "");
