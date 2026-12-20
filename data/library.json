@@ -3391,6 +3391,27 @@
       "addedAt": "2026-12-20",
       "doubanUrl": "https://book.douban.com/subject/26838168/",
       "cover": ""
+    },
+    {
+      "id": "b-1797769306522",
+      "title": "分裂的帝国",
+      "author": "[美] 陆威仪 / Mark Edward Lewis",
+      "translator": "李磊",
+      "subtitle": "南北朝",
+      "rating": "8.0",
+      "publisher": "中信出版社",
+      "year": 2016,
+      "pubDate": "2016-10",
+      "pages": 384,
+      "binding": "精装",
+      "isbn": "9787508664354",
+      "cat1": "社会科学",
+      "cat2": "历史学",
+      "series": "哈佛中国史",
+      "status": "pending",
+      "addedAt": "2026-12-20",
+      "doubanUrl": "https://book.douban.com/subject/26851895/",
+      "cover": ""
     }
   ],
   "g": {
@@ -3607,7 +3628,8 @@
     "b-1797755946263": "covers/cloud/b-1797755946263.jpg",
     "b-1797756693043": "covers/cloud/b-1797756693043.jpg",
     "b-1797769061838": "covers/cloud/b-1797769061838.jpg",
-    "b-1797769247244": "covers/cloud/b-1797769247244.jpg"
+    "b-1797769247244": "covers/cloud/b-1797769247244.jpg",
+    "b-1797769306522": "covers/cloud/b-1797769306522.jpg"
   },
-  "savedAt": "2026-12-20T12:20:53.180Z"
+  "savedAt": "2026-12-20T12:22:06.446Z"
 }
