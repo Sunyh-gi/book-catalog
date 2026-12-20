@@ -3370,6 +3370,27 @@
       "addedAt": "2026-12-20",
       "doubanUrl": "https://book.douban.com/subject/30335758/",
       "cover": ""
+    },
+    {
+      "id": "b-1797769247244",
+      "title": "早期中华帝国",
+      "author": "[美] 陆威仪",
+      "translator": "王兴亮",
+      "subtitle": "秦与汉",
+      "rating": "7.8",
+      "publisher": "中信出版社",
+      "year": 2016,
+      "pubDate": "2016-10",
+      "pages": 368,
+      "binding": "精装",
+      "isbn": "9787508664842",
+      "cat1": "社会科学",
+      "cat2": "历史学",
+      "series": "哈佛中国史",
+      "status": "pending",
+      "addedAt": "2026-12-20",
+      "doubanUrl": "https://book.douban.com/subject/26838168/",
+      "cover": ""
     }
   ],
   "g": {
@@ -3585,7 +3606,8 @@
     "b-1797515626067": "covers/cloud/b-1797515626067.jpg",
     "b-1797755946263": "covers/cloud/b-1797755946263.jpg",
     "b-1797756693043": "covers/cloud/b-1797756693043.jpg",
-    "b-1797769061838": "covers/cloud/b-1797769061838.jpg"
+    "b-1797769061838": "covers/cloud/b-1797769061838.jpg",
+    "b-1797769247244": "covers/cloud/b-1797769247244.jpg"
   },
-  "savedAt": "2026-12-20T12:17:47.410Z"
+  "savedAt": "2026-12-20T12:20:53.180Z"
 }
