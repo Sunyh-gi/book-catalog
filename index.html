@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>藏书阁 · 图书管理平台</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -412,9 +412,9 @@
     .add-results, .add-row, .add-info, .result-head, .form-grid { min-width: 0; }
     .form-grid > * { min-width: 0; }
     .result-head { flex-wrap: wrap; }
-    /* 防手机浏览器聚焦输入框自动放大页面（Edge/Safari 对 <16px 字号会 zoom） */
+    /* 手机端输入框保持桌面同款 13px 字号；防聚焦放大改由 viewport 的 maximum-scale=1
+       兜底（2026-12-21 用户反馈 16px 让占位文字显得过大） */
     html, body { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
-    input, select, textarea { font-size: 16px !important; }
     #addTitle { flex: 1 1 100%; }
     #addIsbn { width: auto; flex: 1 1 120px; }
     .form-grid { grid-template-columns: 1fr; }
