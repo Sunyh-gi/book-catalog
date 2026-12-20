@@ -3412,6 +3412,27 @@
       "addedAt": "2026-12-20",
       "doubanUrl": "https://book.douban.com/subject/26851895/",
       "cover": ""
+    },
+    {
+      "id": "b-1797769367193",
+      "title": "世界性的帝国",
+      "author": "[美] 陆威仪",
+      "translator": "张晓东 / 冯世明",
+      "subtitle": "唐朝",
+      "rating": "8.0",
+      "publisher": "中信出版社",
+      "year": 2016,
+      "pubDate": "2016-10",
+      "pages": 368,
+      "binding": "精装",
+      "isbn": "9787508664460",
+      "cat1": "社会科学",
+      "cat2": "历史学",
+      "series": "哈佛中国史",
+      "status": "pending",
+      "addedAt": "2026-12-20",
+      "doubanUrl": "https://book.douban.com/subject/1676627/",
+      "cover": ""
     }
   ],
   "g": {
@@ -3629,7 +3650,8 @@
     "b-1797756693043": "covers/cloud/b-1797756693043.jpg",
     "b-1797769061838": "covers/cloud/b-1797769061838.jpg",
     "b-1797769247244": "covers/cloud/b-1797769247244.jpg",
-    "b-1797769306522": "covers/cloud/b-1797769306522.jpg"
+    "b-1797769306522": "covers/cloud/b-1797769306522.jpg",
+    "b-1797769367193": "covers/cloud/b-1797769367193.jpg"
   },
-  "savedAt": "2026-12-20T12:22:06.446Z"
+  "savedAt": "2026-12-20T12:22:53.306Z"
 }
