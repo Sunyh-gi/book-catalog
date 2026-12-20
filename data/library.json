@@ -3454,6 +3454,27 @@
       "addedAt": "2026-12-20",
       "doubanUrl": "https://book.douban.com/subject/26840507/",
       "cover": ""
+    },
+    {
+      "id": "b-1797769483886",
+      "title": "挣扎的帝国：元与明",
+      "author": "[加] 卜正民",
+      "translator": "潘玮琳",
+      "subtitle": "元与明",
+      "rating": "8.1",
+      "publisher": "中信出版社",
+      "year": 2016,
+      "pubDate": "2016-10",
+      "pages": 360,
+      "binding": "精装",
+      "isbn": "9787508664545",
+      "cat1": "社会科学",
+      "cat2": "历史学",
+      "series": "哈佛中国史",
+      "status": "pending",
+      "addedAt": "2026-12-20",
+      "doubanUrl": "https://book.douban.com/subject/26838266/",
+      "cover": ""
     }
   ],
   "g": {
@@ -3673,7 +3694,8 @@
     "b-1797769247244": "covers/cloud/b-1797769247244.jpg",
     "b-1797769306522": "covers/cloud/b-1797769306522.jpg",
     "b-1797769367193": "covers/cloud/b-1797769367193.jpg",
-    "b-1797769430919": "covers/cloud/b-1797769430919.jpg"
+    "b-1797769430919": "covers/cloud/b-1797769430919.jpg",
+    "b-1797769483886": "covers/cloud/b-1797769483886.jpg"
   },
-  "savedAt": "2026-12-20T12:23:56.613Z"
+  "savedAt": "2026-12-20T12:24:50.314Z"
 }
