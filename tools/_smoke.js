@@ -892,7 +892,8 @@ async function pickCat(page, c1, c2) {
         if (u.pathname === '/fetch' && u.searchParams.get('id') === '70001') {
           // 详情页没有 v:subtitle（真实豆瓣也有这种书）→ 详情卡只能退回候选标题拆出的副标题，
           // 所以 H10 断言「详情接口回 subtitle:null 时仍显示候选拆出的副标题」
-          return send({ id: '70001', title: '百年孤独（另一版本）', subtitle: null,
+          // 标题仍带「 : 副标题」且接口 subtitle 为 null → 选中后 fillForm 应从标题拆出副标题
+          return send({ id: '70001', title: '百年孤独（另一版本） : 纪念版', subtitle: null,
             author: '测试作者', translator: '', publisher: '测试出版社',
             pubDate: '2020-05', year: 2020, pages: 300, binding: '平装',
             isbn: '9780000000001', series: '', rating: null,
@@ -1055,12 +1056,19 @@ async function pickCat(page, c1, c2) {
   const picksH = await page2.$$('#addResults .db-row .db-pick');
   await picksH[1].click(); await sleep(400);
   const f2 = await page2.evaluate(() => ({
+    t: document.getElementById('mTitle').value,
     sub: document.getElementById('mSubtitle').value,
     pub: document.getElementById('mPublisher').value,
   }));
-  ok('H4b 候选行拆出的副标题与出版社自动填入手动表单',
-    f2.sub === '纪念版' && f2.pub === '测试出版社', JSON.stringify(f2));
+  ok('H4b 豆瓣标题拆分为标题/副标题并与出版社自动填入手动表单',
+    f2.t === '百年孤独（另一版本）' && f2.sub === '纪念版' && f2.pub === '测试出版社', JSON.stringify(f2));
   await page2.click('#btnManualAdd'); await sleep(800);
+  const savedSplit = await page2.evaluate(() => {
+    const d = JSON.parse(localStorage.getItem('booklib.v1') || '{}');
+    const b = (d.added || [])[(d.added || []).length - 1] || {};
+    return { title: b.title, subtitle: b.subtitle };
+  });
+  ok('H4c 入库书籍标题/副标题已拆分保存', savedSplit.title === '百年孤独（另一版本）' && savedSplit.subtitle === '纪念版', JSON.stringify(savedSplit));
   await page2.evaluate(() => {
     const i = document.getElementById('searchInput');
     i.value = '另一版本'; i.dispatchEvent(new Event('input'));
