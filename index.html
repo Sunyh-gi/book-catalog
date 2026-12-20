@@ -395,9 +395,23 @@
     .grid { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
       column-gap: 22px; row-gap: 26px; }
 
-    /* 弹层竖排：200px 封面 + 字段并排会挤爆 358px 的面板 */
-    .add-panel, .detail-panel { padding: 20px; }
-    .search-row { flex-wrap: wrap; }
+    /* 弹层竖排：200px 封面 + 字段并排会挤爆 358px 的面板。
+       2026-12-21 修复手机添加图书卡片过宽/超出屏幕：手机端弹层宽度死锁 100% 且
+       min-width:0，高度改用动态视口高度（键盘弹出也能完整滚动），窄屏下所有
+       子项允许收缩，避免长文案把面板撑出屏幕右侧。 */
+    .overlay { padding: 12px; }
+    .add-panel, .detail-panel, .cloud-panel {
+      width: 100%; max-width: 100%; min-width: 0;
+      max-height: calc(100vh - 24px);
+      max-height: calc(100dvh - 24px);
+    }
+    .add-panel, .detail-panel { padding: 20px 16px; }
+    .add-head > div { min-width: 0; }
+    .close-btn { flex: 0 0 28px; }
+    .search-row { flex-wrap: wrap; width: 100%; min-width: 0; }
+    .add-results, .add-row, .add-info, .result-head, .form-grid { min-width: 0; }
+    .form-grid > * { min-width: 0; }
+    .result-head { flex-wrap: wrap; }
     #addTitle { flex: 1 1 100%; }
     #addIsbn { width: auto; flex: 1 1 120px; }
     .form-grid { grid-template-columns: 1fr; }
