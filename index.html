@@ -520,7 +520,6 @@
             <option value="added">最近添加</option>
             <option value="title">按书名</option>
             <option value="author">按作者</option>
-            <option value="year">按出版年月</option>
           </select>
         </div>
       </div>
@@ -1034,9 +1033,10 @@
         pubDate: function (a, b) { return pubKey(b).localeCompare(pubKey(a)); },
         added: function (a, b) { return String(b.addedAt || "").localeCompare(String(a.addedAt || "")); },
         title: function (a, b) { return String(a.title).localeCompare(String(b.title), "zh-Hans-CN"); },
-        author: function (a, b) { return String(a.author || "").localeCompare(String(b.author || ""), "zh-Hans-CN"); },
-        year: function (a, b) { return (b.year || 0) - (a.year || 0); }
-      }[state.sort];
+        author: function (a, b) { return String(a.author || "").localeCompare(String(b.author || ""), "zh-Hans-CN"); }
+      }[state.sort] || {
+        pubDate: function (a, b) { return pubKey(b).localeCompare(pubKey(a)); }
+      }["pubDate"];
       return list.sort(cmp);
     }
 
