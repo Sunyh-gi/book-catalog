@@ -3076,7 +3076,7 @@
     {
       "id": "b-1796621915075",
       "title": "地质学与生活",
-      "author": "[美]爱德华·J.塔尔布克",
+      "author": "[美] 爱德华·J.塔尔布克",
       "translator": "李玉龙",
       "subtitle": "故事背后的地球科学（第13版）",
       "publisher": "电子工业出版社",
@@ -3086,7 +3086,7 @@
       "binding": null,
       "isbn": "9787121504587",
       "genre": "地理",
-      "series": "",
+      "series": null,
       "status": "pending",
       "addedAt": "2026-12-07",
       "doubanUrl": "https://book.douban.com/subject/37463382/",
@@ -3741,5 +3741,5 @@
     "b-1797704680832": "covers/cloud/b-1797704680832.jpg",
     "b-1797794352442": "covers/cloud/b-1797794352442.jpg"
   },
-  "savedAt": "2026-12-20T19:19:17.267Z"
+  "savedAt": "2026-12-20T19:31:40.840Z"
 }
