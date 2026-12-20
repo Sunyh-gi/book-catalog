@@ -3328,6 +3328,27 @@
       "addedAt": "2026-12-20",
       "doubanUrl": "https://book.douban.com/subject/37078115/",
       "cover": ""
+    },
+    {
+      "id": "b-1797756693043",
+      "title": "谈宋",
+      "author": "邓小南",
+      "translator": "",
+      "subtitle": "宋代政治制度史十讲",
+      "rating": "8.7",
+      "publisher": "广西师范大学出版社",
+      "year": 2026,
+      "pubDate": "2026-11",
+      "pages": 288,
+      "binding": "精装",
+      "isbn": "9787577805931",
+      "cat1": "社会科学",
+      "cat2": "历史学",
+      "series": "",
+      "status": "pending",
+      "addedAt": "2026-12-20",
+      "doubanUrl": "https://book.douban.com/subject/38996798/",
+      "cover": ""
     }
   ],
   "g": {
@@ -3541,7 +3562,8 @@
     "b-1796470989447": "covers/cloud/b-1796470989447.jpg",
     "b-1796728793279": "covers/cloud/b-1796728793279.jpg",
     "b-1797515626067": "covers/cloud/b-1797515626067.jpg",
-    "b-1797755946263": "covers/cloud/b-1797755946263.jpg"
+    "b-1797755946263": "covers/cloud/b-1797755946263.jpg",
+    "b-1797756693043": "covers/cloud/b-1797756693043.jpg"
   },
-  "savedAt": "2026-12-20T08:39:11.931Z"
+  "savedAt": "2026-12-20T08:51:39.581Z"
 }
