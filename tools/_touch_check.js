@@ -419,9 +419,11 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     active: document.activeElement && document.activeElement.id,
     fs: parseFloat(getComputedStyle(document.getElementById('addTitle')).fontSize),
     isbFs: parseFloat(getComputedStyle(document.getElementById('addIsbn')).fontSize),
+    vp: (document.querySelector('meta[name="viewport"]') || {}).content || '',
   }));
-  ok('I3 手机打开添加弹层不自动聚焦书名且输入框字号≥16px（防 Edge 自动放大页面）',
-    focusInfo.active !== 'addTitle' && focusInfo.fs >= 16 && focusInfo.isbFs >= 16,
+  ok('I3 手机打开添加弹层不自动聚焦书名、输入框保持 13px 且 viewport 禁止缩放',
+    focusInfo.active !== 'addTitle' && Math.abs(focusInfo.fs - 13) < 0.5 && Math.abs(focusInfo.isbFs - 13) < 0.5 &&
+    focusInfo.vp.indexOf('maximum-scale=1') > -1,
     JSON.stringify(focusInfo));
   await reset();
 
