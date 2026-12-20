@@ -412,6 +412,18 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
       JSON.stringify(box));
     await reset();
   }
+  await useMobile(390, 844);
+  await page.evaluate(() => { document.getElementById('btnAdd').click(); });
+  await sleep(300);
+  const focusInfo = await page.evaluate(() => ({
+    active: document.activeElement && document.activeElement.id,
+    fs: parseFloat(getComputedStyle(document.getElementById('addTitle')).fontSize),
+    isbFs: parseFloat(getComputedStyle(document.getElementById('addIsbn')).fontSize),
+  }));
+  ok('I3 手机打开添加弹层不自动聚焦书名且输入框字号≥16px（防 Edge 自动放大页面）',
+    focusInfo.active !== 'addTitle' && focusInfo.fs >= 16 && focusInfo.isbFs >= 16,
+    JSON.stringify(focusInfo));
+  await reset();
 
   /* ---------- 场景 F：桌面档不受影响 ---------- */
   console.log('\n[9/9] 场景 F：桌面档不受影响');
