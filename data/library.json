@@ -3517,6 +3517,27 @@
       "addedAt": "2026-12-20",
       "doubanUrl": "https://book.douban.com/subject/36986425/",
       "cover": ""
+    },
+    {
+      "id": "b-1797795148897",
+      "title": "小家，越住越懒",
+      "author": "逯薇",
+      "translator": "",
+      "subtitle": null,
+      "rating": "7.2",
+      "publisher": "中信出版社",
+      "year": 2026,
+      "pubDate": "2026-11",
+      "pages": 412,
+      "binding": "精装",
+      "isbn": "9787521791457",
+      "cat1": "社会科学",
+      "cat2": "艺术学",
+      "series": "小家，越住越大",
+      "status": "pending",
+      "addedAt": "2026-12-20",
+      "doubanUrl": "https://book.douban.com/subject/39069689/",
+      "cover": ""
     }
   ],
   "g": {
@@ -3739,7 +3760,8 @@
     "b-1797671557967": "covers/cloud/b-1797671557967.jpg",
     "b-1797703206195": "covers/cloud/b-1797703206195.jpg",
     "b-1797704680832": "covers/cloud/b-1797704680832.jpg",
-    "b-1797794352442": "covers/cloud/b-1797794352442.jpg"
+    "b-1797794352442": "covers/cloud/b-1797794352442.jpg",
+    "b-1797795148897": "covers/cloud/b-1797795148897.jpg"
   },
-  "savedAt": "2026-12-20T19:31:40.840Z"
+  "savedAt": "2026-12-20T19:32:34.283Z"
 }
