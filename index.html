@@ -35,36 +35,41 @@
   /* ============ 侧栏 ============ */
   /* background 不能省：桌面端侧栏在文档流里、底下就是 body 的白底，不写也看着是白的；
      ≤1023px 改成覆盖式抽屉后它会浮在书库之上，没有底色就会半透明、正文透出来。 */
-  .sidebar { width: 320px; flex: 0 0 320px; background: #fff;
-    border-right: 1px solid var(--line);
+  /* 侧栏浅灰底（2026-12-21 用户选方案 D）：与搜索框/排序框同用 --ctrl，
+     靠留白 + 细线区分四大板块，不加彩色、不做分组卡片。 */
+  .sidebar { width: 320px; flex: 0 0 320px; background: var(--ctrl);
+    border-right: 1px solid var(--stroke-soft);
     display: flex; flex-direction: column; height: 100%; min-height: 0; }
   .brand { height: 88px; display: flex; align-items: center; gap: 10px; padding: 0 20px;
-    border-bottom: 1px solid var(--line); flex: 0 0 auto; }
+    border-bottom: 1px solid var(--stroke-soft); flex: 0 0 auto; }
   .brand-logo { width: 32px; height: 32px; border-radius: 12px; background: var(--solid);
     display: flex; align-items: center; justify-content: center; flex: 0 0 32px; }
   .brand-name { font-size: 16px; font-weight: 500; color: var(--ink); }
-  .nav { flex: 1; padding: 6px 12px 16px; overflow-y: auto;
+  .nav { flex: 1; padding: 8px 12px 16px; overflow-y: auto;
     scrollbar-width: none; -ms-overflow-style: none; }
   .nav::-webkit-scrollbar { display: none; width: 0; height: 0; }
-  .nav-label { font-size: 11px; color: var(--label); padding: 14px 10px 6px; }
-  .nav-item { display: flex; align-items: center; gap: 9px; width: 100%; height: 34px;
-    padding: 0 10px; border-radius: 12px; color: var(--text); font-size: 13px; text-align: left; }
+  .nav-group { padding: 0; }
+  .nav-group + .nav-group { margin-top: 11px; padding-top: 11px; border-top: 1px solid #E4E5E7; }
+  .nav-label { font-size: 11px; font-weight: 500; letter-spacing: .08em; color: #969AA0;
+    padding: 2px 10px 6px; }
+  .nav-item { display: flex; align-items: center; gap: 9px; width: 100%; height: 33px;
+    padding: 0 10px; border-radius: 12px; color: #666B71; font-size: 13px; text-align: left; }
   .nav-item + .nav-item { margin-top: 2px; }
   .nav-item .nav-icon { width: 16px; height: 16px; flex: 0 0 16px; }
   .nav-text { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .nav-count { font-size: 12px; color: var(--label); }
-  .nav-item:hover { background: #FAFAFB; }
-  .nav-item.active { background: var(--sel); color: var(--ink); }
-  .nav-item.active .nav-count { color: var(--ink); }
+  .nav-count { font-size: 12px; color: #9CA0A6; }
+  .nav-item:hover { background: rgba(255, 255, 255, .6); }
+  .nav-item.active { background: #fff; color: #3F4348; box-shadow: 0 1px 2px rgba(28, 34, 40, .055); }
+  .nav-item.active .nav-count { color: #3F4348; }
   /* 分类：一级可展开（箭头旋转），展开后二级缩进列出；点二级才进入筛选视图 */
   .nav-cat1 .nav-arrow { width: 12px; height: 12px; flex: 0 0 12px; color: #8B8B8B;
     transition: transform .15s ease; }
   .nav-cat1.open .nav-arrow { transform: rotate(90deg); }
   .nav-cat2 { height: 32px; padding-left: 34px; font-size: 12.5px; }
   .nav-cat2 .nav-count { font-size: 11px; }
-  .sidebar-foot { height: 44px; border-top: 1px solid var(--line); display: flex;
+  .sidebar-foot { height: 44px; border-top: 1px solid var(--stroke-soft); display: flex;
     align-items: center; justify-content: space-between; padding: 0 20px;
-    font-size: 11px; color: var(--foot); flex: 0 0 auto; }
+    font-size: 11px; color: #9AA0A8; flex: 0 0 auto; }
 
   /* 移动端专用件：☰ 唤出按钮与抽屉遮罩，桌面端一律不渲染（见文件末「移动端」段） */
   .nav-toggle { display: none; }
@@ -317,9 +322,9 @@
 
   /* ============ 云同步（GitHub 仓库存储） ============ */
   .cloud-row { display: flex; align-items: center; gap: 8px; padding: 10px 16px 8px; }
-  .cloud-btn { font-size: 12px; color: #6B6B6B; padding: 3px 8px; border-radius: 12px; }
-  .cloud-btn:hover { background: var(--ctrl); color: var(--solid); }
-  .cloud-state { font-size: 11px; color: var(--label); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .cloud-btn { font-size: 12px; color: #8B9097; padding: 3px 8px; border-radius: 12px; }
+  .cloud-btn:hover { background: rgba(255, 255, 255, .65); color: var(--solid); }
+  .cloud-state { font-size: 11px; color: #8B9097; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
   /* —— 云同步弹层（设计稿-05：460 宽 / 分区标题+状态徽标 / 操作区主次分明） —— */
   .cloud-panel { box-sizing: border-box; width: 460px; max-width: calc(100vw - 32px); max-height: 86vh; overflow: auto;
