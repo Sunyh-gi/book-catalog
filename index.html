@@ -40,7 +40,7 @@
     display: flex; flex-direction: column; height: 100%; min-height: 0; }
   .brand { height: 88px; display: flex; align-items: center; gap: 10px; padding: 0 20px;
     border-bottom: 1px solid var(--line); flex: 0 0 auto; }
-  .brand-logo { width: 32px; height: 32px; border-radius: 8px; background: var(--solid);
+  .brand-logo { width: 32px; height: 32px; border-radius: 12px; background: var(--solid);
     display: flex; align-items: center; justify-content: center; flex: 0 0 32px; }
   .brand-name { font-size: 16px; font-weight: 500; color: var(--ink); }
   .nav { flex: 1; padding: 6px 12px 16px; overflow-y: auto;
@@ -48,7 +48,7 @@
   .nav::-webkit-scrollbar { display: none; width: 0; height: 0; }
   .nav-label { font-size: 11px; color: var(--label); padding: 14px 10px 6px; }
   .nav-item { display: flex; align-items: center; gap: 9px; width: 100%; height: 34px;
-    padding: 0 10px; border-radius: 6px; color: var(--text); font-size: 13px; text-align: left; }
+    padding: 0 10px; border-radius: 12px; color: var(--text); font-size: 13px; text-align: left; }
   .nav-item + .nav-item { margin-top: 2px; }
   .nav-item .nav-icon { width: 16px; height: 16px; flex: 0 0 16px; }
   .nav-text { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -81,14 +81,14 @@
   .topbar h1 { font-size: 20px; font-weight: 500; color: var(--ink); line-height: 28px; }
   .page-meta { margin-top: 5px; font-size: 12px; line-height: 17px; color: var(--assist); }
   .topbar-actions { display: flex; align-items: center; gap: 10px; }
-  .searchbox { width: 300px; height: 38px; background: var(--ctrl); border-radius: 6px;
+  .searchbox { width: 300px; height: 38px; background: var(--ctrl); border-radius: 12px;
     display: flex; align-items: center; gap: 8px; padding: 0 12px; }
   .searchbox svg { flex: 0 0 15px; }
   .searchbox input { flex: 1; border: none; background: none; outline: none;
     font-size: 13px; color: var(--ink); }
   .searchbox input::placeholder { color: var(--label); }
   .btn-solid { height: 38px; padding: 0 14px; background: var(--solid); color: #fff;
-    border-radius: 6px; font-size: 13px; font-weight: 500;
+    border-radius: 12px; font-size: 13px; font-weight: 500;
     display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
   .btn-solid:hover { background: #454545; }
   .btn-solid .plus { font-size: 15px; line-height: 1; margin-top: -1px; }
@@ -135,7 +135,7 @@
     overflow: hidden; text-overflow: ellipsis; }
   /* 状态圆点：6px；已购绿 / 借阅橙 / 电子蓝，未购无标记 */
   .dot-owned, .dot-borrowed, .dot-digital { display: inline-block; width: 6px; height: 6px;
-    border-radius: 3px; flex: 0 0 6px; transform: translateY(0.5px); }
+    border-radius: 12px; flex: 0 0 6px; transform: translateY(0.5px); }
   .dot-owned { background: var(--owned); }
   .dot-borrowed { background: var(--borrowed); }
   .dot-digital { background: var(--digital); }
@@ -176,9 +176,9 @@
   .status-panel h2 { margin-top: 8px; font-size: 15px; font-weight: 500; color: var(--ink); }
   .status-options { margin-top: 14px; display: flex; flex-direction: column; gap: 8px; }
   .status-opt { display: flex; align-items: center; gap: 10px; height: 48px; padding: 0 14px;
-    border-radius: 8px; background: #fff; border: 1px solid var(--stroke-soft);
+    border-radius: 12px; background: #fff; border: 1px solid var(--stroke-soft);
     font-size: 13px; color: #5E5E5E; text-align: left; }
-  .status-opt .dot { width: 6px; height: 6px; border-radius: 3px; flex: 0 0 6px;
+  .status-opt .dot { width: 6px; height: 6px; border-radius: 12px; flex: 0 0 6px;
     border: 1px solid #D2D2D2; background: #fff; }
   .status-opt:hover { border-color: #CFCFCF; }
   .status-opt.selected { background: var(--sel); border-color: var(--solid);
@@ -204,18 +204,18 @@
     box-shadow: 0 16px 48px rgba(0, 0, 0, 0.18); }  .add-head { display: flex; align-items: flex-start; justify-content: space-between; }
   .add-head h2 { font-size: 18px; font-weight: 500; color: var(--ink); line-height: 26px; }
   .add-head p { margin-top: 6px; font-size: 12px; color: var(--assist); }
-  .close-btn { width: 28px; height: 28px; border-radius: 6px; font-size: 16px;
+  .close-btn { width: 28px; height: 28px; border-radius: 12px; font-size: 16px;
     color: var(--assist); line-height: 1; }
   .close-btn:hover { background: var(--ctrl); }
   .search-row { margin-top: 20px; display: flex; gap: 10px; }
   .f-input { height: 40px; border: none; outline: none; background: var(--ctrl);
-    border-radius: 6px; padding: 0 12px; font-size: 13px; color: var(--ink); }
+    border-radius: 12px; padding: 0 12px; font-size: 13px; color: var(--ink); }
   .f-input::placeholder { color: var(--label); }
   /* 2026-12-18 深夜（用户定）：搜索栏书名宽度 = 下方 .form-grid 第一列（(100%-10px)/2），
      ISBN 吃掉剩余宽度，让两栏间隙与手动录入两列间隙上下对齐 */
   #addTitle { flex: 0 0 calc((100% - 10px) / 2); min-width: 0; }
   #addIsbn { width: auto; flex: 1 1 0; min-width: 0; }
-  .btn-search { height: 40px; padding: 0 18px; border-radius: 6px; background: var(--solid);
+  .btn-search { height: 40px; padding: 0 18px; border-radius: 12px; background: var(--solid);
     color: #fff; font-size: 13px; font-weight: 500; flex: 0 0 auto; }
   .btn-search:hover { background: #454545; }
   .hairline { height: 1px; background: #EDEDED; margin: 20px 0; }
@@ -223,7 +223,7 @@
   .result-head .muted { color: var(--label); }
   .add-results { margin-top: 10px; display: flex; flex-direction: column; gap: 10px; }
   .add-row { display: flex; align-items: center; gap: 14px; padding: 12px;
-    border: 1px solid var(--stroke-soft); border-radius: 8px; }
+    border: 1px solid var(--stroke-soft); border-radius: 12px; }
   /* 候选行小封面：底色同 .cover，同样直角。无图态由 .noimg 单独铺灰，那是「没有封面」的提示，保留 */
   .add-cover { width: 56px; height: 80px; background: #fff;
     overflow: hidden; display: flex; align-items: center; justify-content: center; flex: 0 0 56px; }
@@ -233,7 +233,7 @@
   .add-info h4 { font-size: 14px; font-weight: 500; color: var(--ink); line-height: 21px; }
   .add-info p { margin-top: 4px; font-size: 12px; color: #5E5E5E; }
   .add-info .pub { color: var(--label); font-size: 11px; }
-  .btn-ghost { height: 30px; padding: 0 14px; border-radius: 6px; background: var(--ctrl);
+  .btn-ghost { height: 30px; padding: 0 14px; border-radius: 12px; background: var(--ctrl);
     color: var(--label); font-size: 12px; flex: 0 0 auto; }
   .add-empty { font-size: 12px; color: var(--assist); padding: 12px 0 2px; line-height: 20px; }
   .db-label { margin-top: 14px; font-size: 11px; color: var(--label); }
@@ -250,7 +250,7 @@
   .form-grid { margin-top: 12px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   .form-grid .f-input, .form-grid select.f-input { height: 36px; width: 100%; }
   .form-actions { margin-top: 12px; display: flex; justify-content: flex-end; }
-  .btn-add { height: 36px; padding: 0 16px; border-radius: 6px; background: var(--solid);
+  .btn-add { height: 36px; padding: 0 16px; border-radius: 12px; background: var(--solid);
     color: #fff; font-size: 13px; font-weight: 500; }
   .btn-add:hover { background: #454545; }
 
@@ -306,7 +306,7 @@
     max-height: 268px; overflow-y: auto; }
   .cat-col + .cat-col { border-left: 1px solid var(--line); padding-left: 6px; }
   .cat-opt { flex: 0 0 auto; height: 32px; line-height: 32px; padding: 0 10px 0 12px;
-    border-radius: 6px; background: #fff; font-size: 13px; color: var(--ink); cursor: pointer;
+    border-radius: 12px; background: #fff; font-size: 13px; color: var(--ink); cursor: pointer;
     text-align: left; white-space: nowrap; display: flex; align-items: center;
     justify-content: space-between; gap: 8px; }
   .cat-opt:hover, .cat-opt:active { background: #F0F0F1; }
@@ -317,39 +317,39 @@
 
   /* ============ 云同步（GitHub 仓库存储） ============ */
   .cloud-row { display: flex; align-items: center; gap: 8px; padding: 10px 16px 8px; }
-  .cloud-btn { font-size: 12px; color: #6B6B6B; padding: 3px 8px; border-radius: 5px; }
+  .cloud-btn { font-size: 12px; color: #6B6B6B; padding: 3px 8px; border-radius: 12px; }
   .cloud-btn:hover { background: var(--ctrl); color: var(--solid); }
   .cloud-state { font-size: 11px; color: var(--label); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
   /* —— 云同步弹层（设计稿-05：460 宽 / 分区标题+状态徽标 / 操作区主次分明） —— */
   .cloud-panel { box-sizing: border-box; width: 460px; max-width: calc(100vw - 32px); max-height: 86vh; overflow: auto;
-    background: #fff; border-radius: 16px; padding: 24px;
+    background: #fff; border-radius: 12px; padding: 24px;
     box-shadow: 0 24px 60px rgba(0, 0, 0, 0.18); }
   .cloud-sec { margin-top: 20px; }
   .cloud-sec + .cloud-sec { margin-top: 18px; }
   .cloud-sec-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
   .cloud-sec-title { font-size: 13px; font-weight: 500; color: var(--solid); }
   .cloud-sec-title .opt { margin-left: 6px; font-size: 12px; font-weight: 400; color: var(--label); }
-  .cloud-badge { flex: 0 0 auto; font-size: 11px; line-height: 16px; padding: 2px 8px; border-radius: 999px;
+  .cloud-badge { flex: 0 0 auto; font-size: 11px; line-height: 16px; padding: 2px 8px; border-radius: 12px;
     background: var(--solid); color: #fff; }
   .cloud-badge.off { background: #fff; color: var(--label); border: 1px solid #DCDCDC; }
   .cloud-hint { margin-top: 6px; font-size: 12px; line-height: 17px; color: var(--label); }
   .cloud-input { box-sizing: border-box; margin-top: 6px; width: 100%; height: 36px; border: none; outline: none;
-    background: var(--ctrl); border-radius: 6px; padding: 0 12px; font-size: 13px; color: var(--ink); }
+    background: var(--ctrl); border-radius: 12px; padding: 0 12px; font-size: 13px; color: var(--ink); }
   .cloud-input::placeholder { color: var(--label); }
   .cloud-fold { margin-top: 6px; font-size: 12px; line-height: 17px; color: #6B6B6B; cursor: pointer; }
   .cloud-fold:hover { color: var(--solid); }
   .cloud-doc { margin-top: 6px; font-size: 12px; line-height: 17px; color: #6B6B6B; }
   .cloud-steps { margin-top: 8px; font-size: 11px; line-height: 18px; color: var(--assist);
-    background: #FAFAFA; border-radius: 6px; padding: 10px 12px; }
+    background: #FAFAFA; border-radius: 12px; padding: 10px 12px; }
   .cloud-steps b { font-weight: 500; color: var(--ink); }
   .cloud-hr { border-top: 1px solid var(--stroke-soft); margin: 20px 0 0; }
   .cloud-actions { margin-top: 16px; display: flex; gap: 10px; }
-  .btn-cloud-main { flex: 1; height: 36px; border-radius: 6px; background: var(--solid);
+  .btn-cloud-main { flex: 1; height: 36px; border-radius: 12px; background: var(--solid);
     color: #fff; font-size: 13px; font-weight: 500; }
   .btn-cloud-main:hover:not(:disabled) { background: #454545; }
   .btn-cloud-main:disabled { opacity: 0.45; cursor: not-allowed; }
-  .btn-cloud-sub { flex: 1; height: 36px; border-radius: 6px; background: #fff;
+  .btn-cloud-sub { flex: 1; height: 36px; border-radius: 12px; background: #fff;
     border: 1px solid #DCDCDC; color: var(--solid); font-size: 13px; }
   .btn-cloud-sub:hover { border-color: #C4C4C4; }
   .cloud-note { margin-top: 10px; font-size: 11px; line-height: 16px; color: var(--label); }
@@ -380,7 +380,7 @@
     /* 页头：☰ + 标题一行，搜索框独占第二行
        （300px 搜索框与标题同排会把标题挤成竖排 —— 390px 实测） */
     .nav-toggle { display: flex; align-items: center; justify-content: center;
-      width: 36px; height: 36px; flex: 0 0 36px; border-radius: 6px; background: var(--ctrl); }
+      width: 36px; height: 36px; flex: 0 0 36px; border-radius: 12px; background: var(--ctrl); }
     .nav-toggle:active { background: var(--sel); }
     .topbar { height: auto; flex: 0 0 auto; flex-wrap: wrap; gap: 12px;
       justify-content: flex-start; padding-top: 2px; }
