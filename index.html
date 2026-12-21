@@ -94,13 +94,13 @@
   .btn-solid .plus { font-size: 15px; line-height: 1; margin-top: -1px; }
 
   .filterrow { margin-top: 20px; flex: 0 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
-  .sortwrap select {
-    height: 36px; padding: 0 30px 0 12px; border: none; outline: none; border-radius: 6px;
-    background-color: var(--ctrl); color: var(--text); font-size: 13px; cursor: pointer;
-    appearance: none; -webkit-appearance: none;
-    background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M3 4.7l3 3 3-3' fill='none' stroke='%235E5E5E' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
-    background-repeat: no-repeat; background-position: right 10px center;
-  }
+  /* 排序下拉（2026-12-21）：改用与两级分类选择器同款的触发块与白色圆角浮层卡片，
+     不再使用浏览器原生的灰色菜单。浮层复用 .cat-pop / .cat-col / .cat-opt，
+     position:fixed 由 JS 按触发块位置定位。 */
+  .sortwrap { display: flex; flex: 0 0 auto; }
+  .sortwrap .sort-btn { width: auto; min-width: 178px; height: 36px; padding: 0 10px 0 12px; gap: 8px; }
+  .sort-pop { z-index: 7; width: 178px; }
+  .sort-pop .sort-col { min-width: 0; width: 100%; }
 
   /* ============ 书卡网格（唯一滚动区） ============ */
   .gridwrap { flex: 1; min-height: 0; overflow-y: auto; margin-top: 32px;
@@ -514,13 +514,22 @@
 
       <div class="filterrow">
         <button class="btn-solid" id="btnAdd"><span class="plus">+</span>添加图书</button>
-        <div class="sortwrap">
-          <select id="sortSel" title="排序">
-            <option value="pubDate">按出版日期（新→旧）</option>
-            <option value="added">最近添加</option>
-            <option value="title">按书名</option>
-            <option value="author">按作者</option>
-          </select>
+        <div class="sortwrap" id="sortWrap">
+          <button type="button" class="d-combo-btn f-input sort-btn" id="sortBtn" title="排序"
+            aria-haspopup="listbox" aria-expanded="false">
+            <span class="d-combo-text" id="sortLabel">按出版日期（新→旧）</span>
+            <svg class="d-combo-arrow" viewBox="0 0 12 12" fill="none">
+              <path d="M3 4.7l3 3 3-3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </button>
+          <div class="cat-pop sort-pop" id="sortPop" role="listbox" aria-label="排序" hidden>
+            <div class="cat-col sort-col">
+              <button type="button" class="cat-opt sort-opt selected" data-sort="pubDate">按出版日期（新→旧）</button>
+              <button type="button" class="cat-opt sort-opt" data-sort="added">最近添加</button>
+              <button type="button" class="cat-opt sort-opt" data-sort="title">按书名</button>
+              <button type="button" class="cat-opt sort-opt" data-sort="author">按作者</button>
+            </div>
+          </div>
         </div>
       </div>
 
@@ -970,6 +979,49 @@
       if (h2) h2.value = c2;
       if (txt) { txt.textContent = c1 + " / " + c2; txt.classList.remove('is-placeholder'); }
       closeCatPops();
+    }
+    /* ---------- 排序选择器（与分类选择器同款浮层卡片） ---------- */
+    function closeSortPop() {
+      var pop = document.getElementById("sortPop"), btn = document.getElementById("sortBtn");
+      if (!pop || pop.hidden) return false;
+      pop.hidden = true;
+      if (btn) { btn.classList.remove("is-open"); btn.setAttribute("aria-expanded", "false"); }
+      return true;
+    }
+    function positionSortPop() {
+      var pop = document.getElementById("sortPop"), btn = document.getElementById("sortBtn");
+      if (!pop || !btn || pop.hidden) return;
+      var r = btn.getBoundingClientRect();
+      var pw = pop.offsetWidth || 168, ph = pop.offsetHeight || 140;
+      var left = Math.min(r.left, Math.max(12, window.innerWidth - 12 - pw));
+      if (left < 12) left = 12;
+      var below = window.innerHeight - r.bottom;
+      var up = below < ph + 12 && r.top > below;
+      pop.style.left = left + "px";
+      pop.style.top = up ? "" : (r.bottom + 6) + "px";
+      pop.style.bottom = up ? (window.innerHeight - r.top + 6) + "px" : "";
+    }
+    function toggleSortPop() {
+      var pop = document.getElementById("sortPop"), btn = document.getElementById("sortBtn");
+      if (!pop || !btn) return;
+      if (!pop.hidden) { closeSortPop(); return; }
+      closeCatPops();
+      pop.hidden = false;
+      btn.classList.add("is-open");
+      btn.setAttribute("aria-expanded", "true");
+      positionSortPop();
+    }
+    function pickSort(value) {
+      var ok = ["pubDate", "added", "title", "author"].indexOf(value) > -1;
+      state.sort = ok ? value : "pubDate";
+      var label = document.getElementById("sortLabel");
+      var chosen = document.querySelector('.sort-opt[data-sort="' + state.sort + '"]');
+      document.querySelectorAll(".sort-opt").forEach(function (o) {
+        o.classList.toggle("selected", o.dataset.sort === state.sort);
+      });
+      if (label && chosen) label.textContent = chosen.textContent;
+      closeSortPop();
+      renderGrid();
     }
     /* 封面：内存缓存（IDB 里的 dataURL）> localStorage 覆盖层（路径 / 外链）> books.js 静态值 */
     function coverOf(b) {
@@ -2246,10 +2298,7 @@
       state.q = this.value;
       renderHeader(); renderGrid();
     });
-    document.getElementById("sortSel").addEventListener("change", function () {
-      state.sort = this.value;
-      renderGrid();
-    });
+
 
     document.querySelectorAll("#statusOverlay .status-opt").forEach(function (btn) {
       btn.addEventListener("click", function () {
@@ -2331,8 +2380,13 @@
        点触发块开/关浮层；点一级项显示二级列（移动端手指点击走这里）；
        鼠标悬停一级项（mouseover）也显示对应二级列；点二级项完成选定。 */
     document.addEventListener('click', function (e) {
+      var sortBtn = e.target.closest('#sortBtn');
+      if (sortBtn) { toggleSortPop(); return; }
+      var sortOpt = e.target.closest('.sort-opt');
+      if (sortOpt) { pickSort(sortOpt.dataset.sort); return; }
       var btn = e.target.closest('.cat-btn');
       if (btn) {
+        closeSortPop();
         var w0 = btn.closest('.d-combo');
         if (w0) toggleCatPop(w0);
         return;
@@ -2350,6 +2404,7 @@
         return;
       }
       if (!e.target.closest('.cat-pop')) closeCatPops();
+      if (!e.target.closest('#sortWrap')) closeSortPop();
     });
     document.addEventListener('mouseover', function (e) {
       var o = e.target.closest('.cat-pop .cat1-opt');
@@ -2614,7 +2669,7 @@
 
     document.addEventListener("keydown", function (e) {
       if (e.key === "Escape") {
-        if (closeCatPops()) return;   // 分类浮层开着：Esc 只收浮层，不关详情
+        if (closeSortPop() || closeCatPops()) return;   // 浮层开着：Esc 只收浮层，不关详情
         setNavOpen(false); closeStatus(); closeAdd(); closeDetail(); closeCloud();
       }
     });
