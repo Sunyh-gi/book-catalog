@@ -34,7 +34,7 @@ const FIXTURE = {
     { id: "b-1001", title: "百年孤独", author: "[哥伦比亚] 加西亚·马尔克斯", translator: "范晔",
       publisher: "南海出版公司", year: 2011, pubDate: "2011-06", pages: 360, binding: "精装",
       isbn: "978-7-5442-5399-4", cat1: "社会科学", cat2: "文学", series: "理想国译丛", status: "owned",
-      addedAt: "2026-09-21", doubanUrl: "https://book.douban.com/subject/6082808/", cover: "" },
+      addedAt: "2026-09-21", doubanUrl: "https://book.douban.com/subject/6082808/", cover: "", outOfPrint: true },
     { id: "b-1002", title: "人类简史", subtitle: "从动物到上帝", author: "[以] 尤瓦尔·赫拉利", translator: "林俊宏",
       publisher: "中信出版社", year: 2014, pubDate: "2014-10", pages: 440, binding: "平装",
       isbn: "", cat1: "社会科学", cat2: "历史学", series: "新知文库", status: "owned",
@@ -222,6 +222,44 @@ async function pickCat(page, c1, c2) {
   });
   ok('A8d 底部信息行紧跟各自标题/副标题 6px（.info 不撑满、不贴底对齐）',
     flowAlign.bad === 0, JSON.stringify(flowAlign.details.filter(d => Math.abs(d.gap - 6) > 0.6 || d.infoDisplay === 'flex')));
+
+  /* A8e 绝版标签（2026-12-22 方案 B 定稿）：仅带 outOfPrint 的书显示；
+     浅橙底橙字、8px/350 细体、高 14px、圆角 12px、左距 6px，紧跟书名且垂直中心对齐 */
+  const oopInfo = await page.evaluate(() => {
+    const cards = [...document.querySelectorAll('.grid .card')];
+    const tagged = cards.filter(c => c.querySelector('.c-title .oop'));
+    const c = cards.find(x => x.dataset.id === 'b-1001');
+    const other = cards.find(x => x.dataset.id === 'b-1002');
+    if (!c) return { found: false };
+    const badge = c.querySelector('.c-title .oop');
+    if (!badge) return { found: false, n: tagged.length };
+    const titleEl = c.querySelector('.c-title');
+    const textNode = Array.from(titleEl.childNodes).find(n => n.nodeType === Node.TEXT_NODE);
+    const range = document.createRange();
+    range.selectNodeContents(textNode);
+    const rr = range.getBoundingClientRect(), br = badge.getBoundingClientRect(),
+      tr = titleEl.getBoundingClientRect(), cs = getComputedStyle(badge);
+    return {
+      found: true, n: tagged.length, text: badge.textContent, title: textNode.textContent,
+      inTitle: badge.parentElement === titleEl,
+      size: cs.fontSize, weight: cs.fontWeight, color: cs.color, bg: cs.backgroundColor,
+      border: cs.borderTopWidth + ' ' + cs.borderTopColor, radius: cs.borderTopLeftRadius,
+      height: cs.height, marginLeft: cs.marginLeft, valign: cs.verticalAlign,
+      gap: +(br.left - rr.right).toFixed(2),
+      centerDy: +((br.top + br.height / 2) - (rr.top + rr.height / 2)).toFixed(2),
+      insideLine: br.top >= tr.top - 0.5 && br.bottom <= tr.bottom + 0.5,
+      otherHas: !!(other && other.querySelector('.oop'))
+    };
+  });
+  ok('A8e 绝版标签仅带标记的书显示；方案 B 样式正确、紧跟书名 6px 且与书名中心对齐',
+    oopInfo.found && oopInfo.n === 1 && oopInfo.text === '绝版' && oopInfo.title === '百年孤独' &&
+    oopInfo.inTitle && !oopInfo.otherHas &&
+    oopInfo.size === '8px' && (oopInfo.weight === '350' || oopInfo.weight === '300') &&
+    oopInfo.color === 'rgb(217, 115, 31)' && oopInfo.bg === 'rgb(255, 243, 232)' &&
+    oopInfo.border === '1px rgb(245, 199, 155)' && oopInfo.radius === '12px' &&
+    oopInfo.height === '14px' && oopInfo.marginLeft === '6px' && oopInfo.valign === '2.25px' &&
+    Math.abs(oopInfo.gap - 6) <= 0.75 && Math.abs(oopInfo.centerDy) <= 1.5 && oopInfo.insideLine,
+    JSON.stringify(oopInfo));
 
   const firstTitle = await page.$eval('.grid .card .c-title', n => n.textContent.trim());
   const expectFirst = await page.evaluate(() => {
