@@ -3584,6 +3584,27 @@
       "addedAt": "2026-12-21",
       "doubanUrl": "https://book.douban.com/subject/38489637/",
       "cover": ""
+    },
+    {
+      "id": "b-1797945062918",
+      "title": "国家的常识",
+      "author": "[美] 迈克尔·罗斯金",
+      "translator": "杨勇 / 夏维勇",
+      "subtitle": "政权·地理·文化",
+      "rating": "8.7",
+      "publisher": "世界图书出版公司",
+      "year": 2013,
+      "pubDate": "2013-04",
+      "pages": 518,
+      "binding": "平装",
+      "isbn": "9787510057779",
+      "cat1": "社会科学",
+      "cat2": "政治学",
+      "series": "后浪大学堂",
+      "status": "pending",
+      "addedAt": "2026-12-22",
+      "doubanUrl": "https://book.douban.com/subject/22806583/",
+      "cover": ""
     }
   ],
   "g": {
@@ -3809,7 +3830,8 @@
     "b-1797794352442": "covers/cloud/b-1797794352442.jpg",
     "b-1797795148897": "covers/cloud/b-1797795148897.jpg",
     "b-1797795175522": "covers/cloud/b-1797795175522.jpg",
-    "b-1797840978122": "covers/cloud/b-1797840978122.jpg"
+    "b-1797840978122": "covers/cloud/b-1797840978122.jpg",
+    "b-1797945062918": "covers/cloud/b-1797945062918.jpg"
   },
-  "savedAt": "2026-12-22T12:19:13.066Z"
+  "savedAt": "2026-12-22T13:11:09.149Z"
 }
