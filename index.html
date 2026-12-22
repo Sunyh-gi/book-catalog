@@ -138,6 +138,12 @@
   /* 书名（2026-12-18 晚：状态圆点移出书名，改由底部信息行承载） */
   .c-title { font-size: 14px; line-height: 21px; font-weight: 500; color: var(--ink);
     overflow: hidden; text-overflow: ellipsis; }
+  /* 绝版标签（2026-12-22 方案 B 定稿）：浅橙底橙字、8px / 350 细体、高 14px、圆角 12px；
+     紧跟书名右侧、左距 6px；vertical-align 2.25px 让标签框中心与书名墨迹中心同高。 */
+  .c-title .oop { display: inline-block; height: 14px; line-height: 12px; padding: 0 4px;
+    margin-left: 6px; border-radius: 12px; background: #FFF3E8; color: #D9731F;
+    border: 1px solid #F5C79B; font-size: 8px; font-weight: 350;
+    vertical-align: 2.25px; letter-spacing: .01em; }
   /* 状态圆点：6px；已购绿 / 借阅橙 / 电子蓝，未购无标记 */
   .dot-owned, .dot-borrowed, .dot-digital { display: inline-block; width: 6px; height: 6px;
     border-radius: 12px; flex: 0 0 6px; transform: translateY(0.5px); }
@@ -1235,7 +1241,7 @@
       return '<article class="card" data-id="' + esc(b.id) + '">' +
         '<div class="cover">' + cover + '</div>' +
         '<div class="info" data-id="' + esc(b.id) + '" title="点击修改标记">' +
-        '<h3 class="c-title">' + esc(b.title) + '</h3>' +
+        '<h3 class="c-title">' + esc(b.title) + (b.outOfPrint ? '<span class="oop">绝版</span>' : '') + '</h3>' +
         (sub ? '<p class="c-sub" title="' + esc(sub) + '">' + esc(sub) + '</p>' : '') +
         '<div class="c-meta">' +
         '<span class="c-author">' + esc(b.author) + '</span>' +
@@ -1822,7 +1828,7 @@
        本机合并时「同 id 本机优先」会把空字段原样推回去——云端补全永远白补。
        条目其余字段（title 等）本机非空优先、空则用云端；两个字段都空的照旧空。 */
     var FILLABLE = ["translator", "subtitle", "publisher", "pubDate", "pages", "binding",
-      "isbn", "series", "doubanUrl", "cover", "cat1", "cat2", "rating"];
+      "isbn", "series", "doubanUrl", "cover", "cat1", "cat2", "rating", "outOfPrint"];
     function fillEmptyFields(local, remote) {
       if (!remote) return false;
       var touched = false;
