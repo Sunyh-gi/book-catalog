@@ -260,6 +260,12 @@
   .manual .note { margin-top: 4px; font-size: 11px; color: var(--label); }
   .form-grid { margin-top: 12px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   .form-grid .f-input, .form-grid select.f-input { height: 36px; width: 100%; }
+  .form-grid .price-box { height: 36px; background: var(--ctrl); border-radius: 12px; display: flex;
+    align-items: center; gap: 3px; padding: 0 12px; min-width: 0; }
+  .form-grid .price-yen { flex: 0 0 auto; font-size: 13px; line-height: 20px; color: var(--ink); }
+  .form-grid .price-input { flex: 1; min-width: 0; width: 100%; border: none; outline: none;
+    background: transparent; padding: 0; font: inherit; font-size: 13px; color: var(--ink); }
+  .form-grid .price-input::placeholder { color: var(--label); }
   .form-actions { margin-top: 12px; display: flex; justify-content: flex-end; }
   .btn-add { height: 36px; padding: 0 16px; border-radius: 12px; background: var(--solid);
     color: #fff; font-size: 13px; font-weight: 500; }
@@ -288,7 +294,7 @@
     gap: 6px; font-size: 13px; color: var(--ink); text-decoration: none; box-sizing: border-box; }
   .d-buy-btn:hover:not(.disabled) { border-color: #C4C4C4; }
   .d-buy-btn.disabled { opacity: 0.45; pointer-events: none; }
-  .d-buy-logo { width: 18px; height: 18px; object-fit: contain; display: block; border-radius: 4px; }
+  .d-buy-logo { width: 14px; height: 14px; object-fit: contain; display: block; border-radius: 4px; }
   .d-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
   .d-head h2 { flex: 1; min-width: 0; }
   .d-acts { display: flex; gap: 14px; flex: 0 0 auto; }
@@ -299,7 +305,6 @@
      分类是两级选择器（2026-12-18 起取代单级题材下拉）；查看态分类是纯文本。 */
   .d-form { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 10px; }
   .d-form .m-row { display: flex; gap: 12px; align-items: center; min-width: 0; }
-  .d-form .m-row.span2 { grid-column: 1 / -1; }
   .d-form .m-label { flex: 0 0 56px; font-size: 12px; line-height: 20px; color: var(--assist); }
   .d-form .f-input { flex: 1; min-width: 0; height: 32px; font-size: 13px; }
   .d-form .price-box { flex: 1; min-width: 0; height: 32px; background: var(--ctrl); border-radius: 12px;
@@ -717,6 +722,8 @@
           <input class="f-input" id="mYear" type="text" placeholder="出版年月，如 2021-01">
           <div class="d-combo add-cat" data-catpicker="m" id="mCatWrap"></div>
           <input class="f-input" id="mIsbn" type="text" placeholder="ISBN（可留空）">
+          <div class="price-box"><span class="price-yen">￥</span><input class="price-input" id="mPrice" type="text" inputmode="decimal" placeholder="定价（可留空）" autocomplete="off"></div>
+          <div class="price-box"><span class="price-yen">￥</span><input class="price-input" id="mPurchasePrice" type="text" inputmode="decimal" placeholder="购入价（可留空）" autocomplete="off"></div>
         </div>
         <div class="form-actions">
           <button class="btn-add" id="btnManualAdd">加入书库</button>
@@ -1551,6 +1558,7 @@
       set("mYear", d.pubDate || d.year || "");
       set("mIsbn", cleanIsbn(d.isbn || ""));
       set("mSeries", d.series || "");
+      set("mPrice", cleanPrice(d.price));
       var note = document.getElementById("manualNote");
       if (note) note.textContent = "已选豆瓣版本《" + d.title + "》· " +
         (d.publisher || "出版社待补") + "，字段已自动填充，可修改";
@@ -1622,8 +1630,8 @@
         pubDate: ymPub || (d && d.pubDate) || null,
         pages: (d && d.pages) || null,
         binding: (d && d.binding) || null,
-        price: (d && cleanPrice(d.price)) || null,
-        purchasePrice: null,
+        price: cleanPrice(gv("mPrice")) || null,
+        purchasePrice: cleanPrice(gv("mPurchasePrice")) || null,
         isbn: cleanIsbn(document.getElementById("mIsbn").value),
         cat1: catHas(gv("mCat1"), gv("mCat2")) ? gv("mCat1") : "",
         cat2: catHas(gv("mCat1"), gv("mCat2")) ? gv("mCat2") : "",
@@ -1655,7 +1663,7 @@
           })(book.id);
         }
       }
-      ["mTitle", "mSubtitle", "mAuthor", "mPublisher", "mSeries", "mYear", "mIsbn"].forEach(function (id) {
+      ["mTitle", "mSubtitle", "mAuthor", "mPublisher", "mSeries", "mYear", "mIsbn", "mPrice", "mPurchasePrice"].forEach(function (id) {
         document.getElementById(id).value = "";
       });
       resetCatPicker("m");
@@ -2441,7 +2449,8 @@
       return copy;
     }
     /* 详情编辑态（2026-12-23 改全宽两列）：不再展示封面，整块换成两列表单。
-       字段 = 查看态列出的全部 + 查看态里被合并/省略的书名、副标题、译者 + 定价/购入价。 */
+       字段 = 查看态列出的全部 + 查看态里被合并/省略的书名、副标题、译者 + 定价/购入价。
+       书名输入框与副标题等宽（都占左列）；右侧留空占位，让其余字段保持原来的两列配对。 */
     function priceFieldHTML(label, fid, val) {
       return '<div class="m-row"><span class="m-label">' + label + '</span>' +
         '<div class="price-box"><span class="price-yen">￥</span>' +
@@ -2452,13 +2461,14 @@
       var b = findBook(id);
       if (!b) return;
       detailId = id;
-      function f(label, fid, val, ph, span2) {
-        return '<div class="m-row' + (span2 ? ' span2' : '') + '"><span class="m-label">' + label + '</span>' +
+      function f(label, fid, val, ph) {
+        return '<div class="m-row"><span class="m-label">' + label + '</span>' +
           '<input class="f-input" id="' + fid + '" type="text" value="' + esc(val || '') + '"' +
           (ph ? ' placeholder="' + ph + '"' : '') + ' autocomplete="off"></div>';
       }
       var rows =
-        f('书名', 'edTitle', b.title, '', true) +
+        f('书名', 'edTitle', b.title) +
+        '<div class="m-row-empty" aria-hidden="true"></div>' +
         f('副标题', 'edSubtitle', b.subtitle) +
         f('作者', 'edAuthor', b.author) +
         f('译者', 'edTranslator', b.translator) +
