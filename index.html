@@ -271,9 +271,8 @@
     box-shadow: 0 16px 48px rgba(0, 0, 0, 0.18); }
   .d-row { display: flex; gap: 28px; align-items: center; }
   /* 详情封面是独图、旁边没有同行可比，不需要「贴底」那套基线对齐，居中即可（底色/直角同 .cover） */
-  .d-cover { width: 200px; height: 284px; flex: 0 0 200px;
+  .d-cover { width: 220px; height: 312px; flex: 0 0 220px;
     background: #fff; overflow: hidden; display: flex; align-items: center; justify-content: center; }
-  a.d-cover { cursor: pointer; }
   .d-cover img { max-width: 100%; max-height: 100%; display: block; }
   .d-info { flex: 1; min-width: 0; }
   .d-info h2 { font-size: 20px; font-weight: 500; color: var(--ink); line-height: 28px; }
@@ -283,19 +282,32 @@
   .d-meta .m-row { display: flex; gap: 12px; }
   .d-meta .m-label { flex: 0 0 56px; font-size: 12px; line-height: 20px; color: var(--assist); }
   .d-meta .m-value { flex: 1; font-size: 13px; line-height: 20px; color: var(--ink); word-break: break-all; }
+  .d-buy-row { margin-top: 18px; display: flex; gap: 10px; }
+  .d-buy-btn { flex: 1; height: 36px; border-radius: 12px; background: #fff;
+    border: 1px solid #DCDCDC; display: inline-flex; align-items: center; justify-content: center;
+    gap: 6px; font-size: 13px; color: var(--ink); text-decoration: none; box-sizing: border-box; }
+  .d-buy-btn:hover:not(.disabled) { border-color: #C4C4C4; }
+  .d-buy-btn.disabled { opacity: 0.45; pointer-events: none; }
+  .d-buy-logo { width: 18px; height: 18px; object-fit: contain; display: block; border-radius: 4px; }
+  .d-buy-logo.round { border-radius: 50%; }
   .d-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
   .d-head h2 { flex: 1; min-width: 0; }
   .d-acts { display: flex; gap: 14px; flex: 0 0 auto; }
   .d-linkish { font-size: 12px; line-height: 20px; color: var(--assist); }
   .d-linkish:hover { text-decoration: underline; }
   .d-linkish.confirm { font-weight: 500; text-decoration: underline; }
-  /* 详情「编辑」态（2026-12-06）：右侧换成表单，字段与查看态一一对应。
-     封面保留在左但不做豆瓣跳转（编辑时误触跳走会丢未保存的输入）。
+  /* 详情「编辑」态（2026-12-06；2026-12-23 改全宽两列）：不再显示大封面，整块换成两列表单。
      分类是两级选择器（2026-12-18 起取代单级题材下拉）；查看态分类是纯文本。 */
-  .d-form { display: flex; flex-direction: column; gap: 8px; }
-  .d-form .m-row { display: flex; gap: 12px; align-items: center; }
+  .d-form { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 10px; }
+  .d-form .m-row { display: flex; gap: 12px; align-items: center; min-width: 0; }
+  .d-form .m-row.span2 { grid-column: 1 / -1; }
   .d-form .m-label { flex: 0 0 56px; font-size: 12px; line-height: 20px; color: var(--assist); }
   .d-form .f-input { flex: 1; min-width: 0; height: 32px; font-size: 13px; }
+  .d-form .price-box { flex: 1; min-width: 0; height: 32px; background: var(--ctrl); border-radius: 12px;
+    display: flex; align-items: center; gap: 3px; padding: 0 12px; }
+  .d-form .price-yen { flex: 0 0 auto; font-size: 13px; line-height: 20px; color: var(--ink); }
+  .d-form .price-input { flex: 1; min-width: 0; width: 100%; border: none; outline: none; background: transparent;
+    padding: 0; font: inherit; font-size: 13px; color: var(--ink); }
   /* 两级分类选择器（2026-12-18）：点开默认只列一级分类（自然科学/社会科学/形式科学）；
      鼠标悬停（桌面）或手指点一级项（移动端）后，右侧显出该一级下的二级分类，
      点二级项完成选定。详情编辑态与「添加图书」共用同一套组件与展示逻辑。
@@ -464,7 +476,8 @@
     #addIsbn { width: auto; flex: 1 1 120px; }
     .form-grid { grid-template-columns: 1fr; }
     .d-row { flex-direction: column; align-items: flex-start; gap: 18px; }
-    .d-cover { width: 140px; height: 199px; flex: 0 0 auto; }
+    .d-cover { width: 160px; height: 227px; flex: 0 0 auto; }
+    .d-form { grid-template-columns: 1fr; }
 
     /* ===== 触屏交互层（2026-09-30）=====
        桌面靠 :hover 表达可点，触屏没有 hover —— 必须补 :active / 按压态，
@@ -1372,6 +1385,20 @@
     function cleanIsbn(v) {
       return String(v == null ? "" : v).replace(/[^0-9Xx]/g, "").toUpperCase();
     }
+    /* 价格：统一存两位小数数字串（豆瓣「68.00元」/「CNY 68.00」/用户输入「￥32」都归一为 68.00 / 32.00） */
+    function cleanPrice(v) {
+      if (v === null || v === undefined) return "";
+      var s = String(v).replace(/[￥¥,，\s]/g, "").replace(/元/g, "");
+      var m = s.match(/\d+(?:\.\d+)?/);
+      if (!m) return "";
+      var n = parseFloat(m[0]);
+      if (!isFinite(n) || n < 0) return "";
+      return n.toFixed(2);
+    }
+    function priceText(v) {
+      var p = cleanPrice(v);
+      return p ? "￥" + p : "—";
+    }
     function searchDouban() {
       var t = document.getElementById("addTitle").value.trim();
       var isbn = cleanIsbn(document.getElementById("addIsbn").value);
@@ -1596,6 +1623,8 @@
         pubDate: ymPub || (d && d.pubDate) || null,
         pages: (d && d.pages) || null,
         binding: (d && d.binding) || null,
+        price: (d && cleanPrice(d.price)) || null,
+        purchasePrice: null,
         isbn: cleanIsbn(document.getElementById("mIsbn").value),
         cat1: catHas(gv("mCat1"), gv("mCat2")) ? gv("mCat1") : "",
         cat2: catHas(gv("mCat1"), gv("mCat2")) ? gv("mCat2") : "",
@@ -2031,7 +2060,7 @@
        本机合并时「同 id 本机优先」会把空字段原样推回去——云端补全永远白补。
        条目其余字段（title 等）本机非空优先、空则用云端；两个字段都空的照旧空。 */
     var FILLABLE = ["translator", "subtitle", "publisher", "pubDate", "pages", "binding",
-      "isbn", "series", "doubanUrl", "cover", "cat1", "cat2", "rating", "outOfPrint"];
+      "price", "purchasePrice", "isbn", "series", "doubanUrl", "cover", "cat1", "cat2", "rating", "outOfPrint"];
     function fillEmptyFields(local, remote) {
       if (!remote) return false;
       var touched = false;
@@ -2337,9 +2366,8 @@
       var inner = cov
         ? '<img src="' + esc(cov) + '" alt="">'
         : '<span class="cover-ph">封面</span>';
-      var cover = b.doubanUrl
-        ? '<a class="d-cover" href="' + esc(b.doubanUrl) + '" target="_blank" rel="noopener" title="在豆瓣查看">' + inner + '</a>'
-        : '<div class="d-cover">' + inner + '</div>';
+      /* 详情封面只展示，不再承担豆瓣跳转；跳豆瓣统一走下方“去 [豆瓣logo] 查看”按钮 */
+      var cover = '<div class="d-cover">' + inner + '</div>';
       var meta = [
         ['作者', b.author + (b.translator ? ' / ' + b.translator + ' 译' : '')],
         ['出版社', b.publisher || '—'],
@@ -2347,24 +2375,44 @@
         ['ISBN', b.isbn || '—'],
         ['页数', b.pages ? String(b.pages) : '—'],
         ['装帧', b.binding || '—'],
-        ['丛书', b.series || '—']
+        ['丛书', b.series || '—'],
+        ['分类', catLabelOf(b)],
+        ['定价', priceText(b.price)],
+        ['购入价', priceText(b.purchasePrice)]
       ];
       var metaHTML = meta.map(function (m) {
         return '<div class="m-row"><span class="m-label">' + m[0] +
           '</span><span class="m-value">' + esc(m[1]) + '</span></div>';
-      }).join('') + '<div class="m-row"><span class="m-label">分类</span>' +
-        '<span class="m-value">' + esc(catLabelOf(b)) + '</span></div>';
+      }).join('');
       var acts = '<button class="d-linkish" id="dUpload" title="选择本地图片作为封面">上传封面</button>' +
         '<input type="file" id="dUploadInput" accept="image/*" hidden>' +
         '<button class="d-linkish" id="dEdit" title="编辑图书信息">编辑</button>' +
         '<button class="d-linkish" id="dDel">删除</button>';
+      var isbn = cleanIsbn(b.isbn || "");
+      var buyHTML = '';
+      if (b.doubanUrl) {
+        buyHTML += '<a class="d-buy-btn" id="dDoubanLink" href="' + esc(b.doubanUrl) +
+          '" target="_blank" rel="noopener" title="在豆瓣查看">去<img class="d-buy-logo round" src="douban-round-logo.png" alt="">查看</a>';
+      } else {
+        buyHTML += '<span class="d-buy-btn disabled" id="dDoubanLink" aria-disabled="true" title="暂无豆瓣页面">去<img class="d-buy-logo round" src="douban-round-logo.png" alt="">查看</span>';
+      }
+      if (isbn) {
+        buyHTML += '<a class="d-buy-btn" id="dDzyBuy" href="https://www.duozhuayu.com/search/book/' +
+          encodeURIComponent(isbn) + '" target="_blank" rel="noopener" title="在多抓鱼搜索购买">去<img class="d-buy-logo" src="duozhuayu-logo.png" alt="">购买</a>' +
+          '<a class="d-buy-btn" id="dKongfzBuy" href="https://search.kongfz.com/booklib/?keyword=' +
+          encodeURIComponent(isbn) + '" target="_blank" rel="noopener" title="在孔夫子旧书网搜索购买">去<img class="d-buy-logo" src="kongfz-logo.png" alt="">购买</a>';
+      } else {
+        buyHTML += '<span class="d-buy-btn disabled" id="dDzyBuy" aria-disabled="true" title="缺少 ISBN">去<img class="d-buy-logo" src="duozhuayu-logo.png" alt="">购买</span>' +
+          '<span class="d-buy-btn disabled" id="dKongfzBuy" aria-disabled="true" title="缺少 ISBN">去<img class="d-buy-logo" src="kongfz-logo.png" alt="">购买</span>';
+      }
       document.getElementById('detailPanel').innerHTML =
         '<div class="d-row">' + cover +
         '<div class="d-info"><div class="d-head"><h2>' + esc(b.title) + '</h2>' +
         '<div class="d-acts">' + acts + '</div></div>' +
         (b.subtitle ? '<p class="d-sub">' + esc(b.subtitle) + '</p>' : '') +
         '<div class="d-hairline"></div>' +
-        '<div class="d-meta">' + metaHTML + '</div></div></div>';
+        '<div class="d-meta">' + metaHTML + '</div></div></div>' +
+        '<div class="d-buy-row">' + buyHTML + '</div>';
       document.getElementById('detailOverlay').hidden = false;
     }
     function closeDetail() {
@@ -2393,24 +2441,25 @@
       store.added = (store.added || []).concat([copy]);
       return copy;
     }
-    /* 详情编辑态：右侧整块换成表单。字段 = 查看态列出的全部 + 查看态里被合并/省略的
-       书名、副标题、译者（作者行原本是「作者 / 译者 译」一行）。 */
+    /* 详情编辑态（2026-12-23 改全宽两列）：不再展示封面，整块换成两列表单。
+       字段 = 查看态列出的全部 + 查看态里被合并/省略的书名、副标题、译者 + 定价/购入价。 */
+    function priceFieldHTML(label, fid, val) {
+      return '<div class="m-row"><span class="m-label">' + label + '</span>' +
+        '<div class="price-box"><span class="price-yen">￥</span>' +
+        '<input class="price-input" id="' + fid + '" type="text" inputmode="decimal" value="' +
+        esc(cleanPrice(val)) + '" autocomplete="off"></div></div>';
+    }
     function openDetailEdit(id) {
       var b = findBook(id);
       if (!b) return;
       detailId = id;
-      var cov = coverOf(b);
-      var inner = cov
-        ? '<img src="' + esc(cov) + '" alt="">'
-        : '<span class="cover-ph">封面</span>';
-      var cover = '<div class="d-cover">' + inner + '</div>';
-      function f(label, fid, val, ph) {
-        return '<div class="m-row"><span class="m-label">' + label + '</span>' +
+      function f(label, fid, val, ph, span2) {
+        return '<div class="m-row' + (span2 ? ' span2' : '') + '"><span class="m-label">' + label + '</span>' +
           '<input class="f-input" id="' + fid + '" type="text" value="' + esc(val || '') + '"' +
           (ph ? ' placeholder="' + ph + '"' : '') + ' autocomplete="off"></div>';
       }
       var rows =
-        f('书名', 'edTitle', b.title) +
+        f('书名', 'edTitle', b.title, '', true) +
         f('副标题', 'edSubtitle', b.subtitle) +
         f('作者', 'edAuthor', b.author) +
         f('译者', 'edTranslator', b.translator) +
@@ -2420,15 +2469,15 @@
         f('页数', 'edPages', b.pages ? String(b.pages) : '') +
         f('装帧', 'edBinding', b.binding) +
         f('丛书', 'edSeries', b.series) +
-        catFieldHTML(b);
+        catFieldHTML(b) +
+        priceFieldHTML('定价', 'edPrice', b.price) +
+        priceFieldHTML('购入价', 'edPurchasePrice', b.purchasePrice);
       document.getElementById('detailPanel').innerHTML =
-        '<div class="d-row">' + cover +
-        '<div class="d-info"><div class="d-head"><h2>编辑图书信息</h2></div>' +
+        '<div class="d-head"><h2>编辑图书信息</h2></div>' +
         '<div class="d-hairline"></div>' +
         '<div class="d-form">' + rows + '</div>' +
         '<div class="d-edit-acts"><button class="d-linkish" id="dEditCancel">取消</button>' +
-        '<button class="btn-solid" id="dEditSave">保存</button></div>' +
-        '</div></div>';
+        '<button class="btn-solid" id="dEditSave">保存</button></div>';
       document.getElementById('detailOverlay').hidden = false;
       var t = document.getElementById('edTitle');
       if (t) t.focus();
@@ -2456,6 +2505,8 @@
       b.pages = pages ? parseInt(pages, 10) : null;
       b.binding = g('edBinding') || null;
       b.series = g('edSeries') || null;
+      b.price = cleanPrice(g('edPrice')) || null;
+      b.purchasePrice = cleanPrice(g('edPurchasePrice')) || null;
       /* 分类随「保存」一并提交（编辑态两级选择器的值存隐藏域 #edCat1 / #edCat2，无即时保存监听）。
          只接受分类表内的合法「一级 + 二级」组合；不合法（含空）就清空两字段 */
       var c1 = g('edCat1'), c2 = g('edCat2');
