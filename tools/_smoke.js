@@ -852,11 +852,18 @@ async function pickCat(page, c1, c2) {
     doubanStepsHidden: document.getElementById('doubanSteps').hidden,
     dzyStepsHidden: document.getElementById('dzySteps').hidden,
     dzyTitle: document.querySelector('#dzySec .cloud-sec-title').textContent,
+    cloudTitle: document.querySelectorAll('#cloudOverlay .cloud-sec-title')[0].textContent,
+    doubanTitle: document.querySelectorAll('#cloudOverlay .cloud-sec-title')[1].textContent,
+    subtitle: document.querySelector('#cloudOverlay .add-head p') ? document.querySelector('#cloudOverlay .add-head p').textContent : '',
+    noteHidden: document.getElementById('cloudNote').hidden,
+    noteText: document.getElementById('cloudNote').textContent,
   }));
   ok('S1 云同步弹层可打开（openCloud 未中途抛错）', stS.open, JSON.stringify(stS));
-  ok('S2 弹层初始化跑到底（地址框有提示语 + 代理徽标已渲染 + 三处说明已折叠 + 多抓鱼云端服务标题）',
+  ok('S2 弹层初始化跑到底（标题/文案精简 + 三处说明已折叠 + 多抓鱼云端服务标题）',
     !!stS.ph && !!stS.badge && stS.stepsHidden === true && stS.doubanStepsHidden === true &&
-    stS.dzyStepsHidden === true && stS.dzyTitle === '多抓鱼云端服务', JSON.stringify(stS));
+    stS.dzyStepsHidden === true && stS.dzyTitle === '多抓鱼云端服务' &&
+    stS.cloudTitle === '云端书库口令' && stS.doubanTitle === '豆瓣云端服务' &&
+    stS.subtitle === '' && stS.noteHidden === true && stS.noteText === '', JSON.stringify(stS));
   await page.click('#doubanFold'); await sleep(100);
   ok('S2b 点豆瓣云端服务说明展开、再点收起',
     await page.evaluate(() => {
@@ -1599,23 +1606,25 @@ async function pickCat(page, c1, c2) {
   await page5.click('#btnCloud'); await sleep(500);
   const x1 = await page5.evaluate(() => {
     const btn = document.getElementById('btnDzyCheck');
+    const sec = document.getElementById('dzySec');
     return {
       open: !document.getElementById('cloudOverlay').hidden,
-      hasSec: !!document.getElementById('dzySec'),
+      hasSec: !!sec,
       hasCookieInput: !!document.getElementById('dzyCookie'),
       badge: document.getElementById('badgeDzy').textContent,
       dot: document.getElementById('dzyDot').className,
       text: document.getElementById('dzyStatusText').textContent,
-      helperState: document.getElementById('dzyHelperState').textContent,
+      sectionText: sec ? sec.textContent : '',
       btnText: btn ? btn.textContent : '',
       btnBg: btn ? getComputedStyle(btn).backgroundColor : '',
       btnBorder: btn ? getComputedStyle(btn).borderTopColor : '',
     };
   });
-  ok('X1 云同步弹层多抓鱼云端服务显示扩展已连接（绿点、无 Cookie 输入框、重新检测按钮）',
+  ok('X1 云同步弹层多抓鱼云端服务显示扩展已连接（B 方案单行状态、无 Cookie 输入框、重新检测按钮）',
     x1.open && x1.hasSec && !x1.hasCookieInput && x1.badge === '已启用' &&
-    x1.dot.indexOf('off') === -1 && x1.text.indexOf('多抓鱼云端服务已启用') > -1 &&
-    x1.helperState.indexOf('扩展已连接') > -1 && x1.btnText === '重新检测' &&
+    x1.dot.indexOf('off') === -1 && x1.text === '扩展已连接' &&
+    x1.sectionText.indexOf('浏览器内查询正常') === -1 &&
+    x1.btnText === '重新检测' &&
     x1.btnBg === 'rgb(255, 255, 255)' && x1.btnBorder === 'rgb(220, 220, 220)', JSON.stringify(x1));
   await page5.keyboard.press('Escape'); await sleep(200);
 
@@ -1671,13 +1680,11 @@ async function pickCat(page, c1, c2) {
     badge: document.getElementById('badgeDzy').textContent,
     dotOff: document.getElementById('dzyDot').className.indexOf('off') > -1,
     status: document.getElementById('dzyStatusText').textContent,
-    helperState: document.getElementById('dzyHelperState').textContent,
     hint: document.getElementById('dzyHint').textContent,
   }));
   ok('X5 点「去刷新」关闭提醒并打开云同步弹层：需刷新灰点 + 提示重新登录',
     x5.toastHidden && x5.cloudOpen && x5.badge === '需刷新' && x5.dotOff &&
-    x5.status.indexOf('登录已失效') > -1 && x5.hint.indexOf('重新登录') > -1 &&
-    x5.helperState.indexOf('登录已失效') > -1, JSON.stringify(x5));
+    x5.status === '多抓鱼登录已失效' && x5.hint.indexOf('重新登录') > -1, JSON.stringify(x5));
 
   await page5.keyboard.press('Escape'); await sleep(200);
   await page5.evaluate(() => { window.__dzyMode = 'ok'; });
@@ -1694,13 +1701,13 @@ async function pickCat(page, c1, c2) {
       badge: document.getElementById('badgeDzy').textContent,
       dot: document.getElementById('dzyDot').className,
       status: document.getElementById('dzyStatusText').textContent,
-      helperState: document.getElementById('dzyHelperState').textContent,
+      sectionText: document.getElementById('dzySec').textContent,
     };
   });
   ok('X6 登录恢复后再导入 → 查询成功并恢复已启用绿点',
     x6.oop === false && !x6.hasTag && x6.badge === '已启用' &&
-    x6.dot.indexOf('off') === -1 && x6.status.indexOf('多抓鱼云端服务已启用') > -1 &&
-    x6.helperState.indexOf('扩展已连接') > -1, JSON.stringify(x6));
+    x6.dot.indexOf('off') === -1 && x6.status === '扩展已连接' &&
+    x6.sectionText.indexOf('浏览器内查询正常') === -1, JSON.stringify(x6));
 
   await page5.keyboard.press('Escape'); await sleep(200);
   await page5.evaluate(() => { window.__dzyMode = 'notfound'; });
