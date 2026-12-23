@@ -447,17 +447,20 @@ async function pickCat(page, c1, c2) {
   await page.type('#mAuthor', '测试作者', { delay: 5 });
   await page.type('#mPublisher', '测试出版社', { delay: 5 });
   await page.type('#mYear', '2020-05', { delay: 5 });
+  await page.type('#mIsbn', '978-7-5442-5399-4', { delay: 5 });
   await page.click('#btnManualAdd'); await sleep(300);
   const newBookYM = await page.evaluate(() => {
     const s = JSON.parse(localStorage.getItem('booklib.v1') || '{}');
     const b = (s.added || []).find(x => x.title === '测试新书');
-    return b ? { year: b.year, pubDate: b.pubDate, subtitle: b.subtitle, publisher: b.publisher } : null;
+    return b ? { year: b.year, pubDate: b.pubDate, subtitle: b.subtitle, publisher: b.publisher, isbn: b.isbn } : null;
   });
   ok('D2b 手动录入出版年月 2020-05 → 拆分写入 year=2020 / pubDate=2020-05',
     !!newBookYM && newBookYM.year === 2020 && newBookYM.pubDate === '2020-05', JSON.stringify(newBookYM));
   ok('D2c 手动录入副标题与出版社写入书籍字段',
     !!newBookYM && newBookYM.subtitle === '副标题测试' && newBookYM.publisher === '测试出版社',
     JSON.stringify(newBookYM));
+  ok('D2d 手动录入 ISBN 带连字符自动清洗为纯数字',
+    !!newBookYM && newBookYM.isbn === '9787544253994', JSON.stringify(newBookYM));
   ok('D3 录入后跳到全部视图', (await page.$eval('#pageTitle', n => n.textContent.trim())) === '全部藏书');
   ok('D4 新书出现在网格（全部 11 册）', (await page.$$eval('.grid .card', els => els.length)) === 11);
   await goto_('all', ''); await sleep(200);
@@ -1037,9 +1040,9 @@ async function pickCat(page, c1, c2) {
     i: document.getElementById('mIsbn').value,
     s: document.getElementById('mSeries').value,
   }));
-  ok('H4 表单自动填充（含标题/副标题/出版社/出版年月/丛书）', f.t === '百年孤独' && f.sub === '' &&
+  ok('H4 表单自动填充（含标题/副标题/出版社/出版年月/丛书），ISBN 去连字符为纯数字', f.t === '百年孤独' && f.sub === '' &&
     f.a.indexOf('加西亚') > -1 && f.pub === '南海出版公司' &&
-    f.y === '2011-06' && f.i.indexOf('978') === 0 && f.s === '理想国译丛', JSON.stringify(f));
+    f.y === '2011-06' && f.i === '9787544253994' && f.s === '理想国译丛', JSON.stringify(f));
   await page2.click('#btnManualAdd'); await sleep(800);
   ok('H5 录入后跳全部视图', (await page2.$eval('#pageTitle', n => n.textContent.trim())) === '全部藏书');
   const gridH = await page2.$$eval('.grid .card', els => els.length);
