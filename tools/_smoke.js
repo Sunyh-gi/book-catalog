@@ -867,11 +867,6 @@ async function pickCat(page, c1, c2) {
   /* ---------- 场景 H：豆瓣在线路径（mock 本地代理） ---------- */
   /* 场景 T 用到的「假 Worker」记录：口令鉴权 + 书库读写都打在它身上 */
   const ghLog = [];
-  /* 场景 X（多抓鱼绝版查询）：假 Worker 里的多抓鱼登录态与查询日志 */
-  const dzy = {
-    cookie: 'sess=demo', valid: true, state: 'valid',
-    updatedAt: '2026-12-23T03:42:00.000Z', oopLog: [], cookieLog: [],
-  };
   /* 假 Worker 里的 blob sha：用真实 git 算法 —— 页面按「本地指纹 == 云端 sha」跳过重传，
      mock 必须回真 sha，否则增量路径永远不命中（场景 U） */
   const cloudSha = {};
@@ -952,50 +947,6 @@ async function pickCat(page, c1, c2) {
             pubDate: '2020-05', year: 2020, pages: 300, binding: '平装',
             isbn: '9780000000001', series: '', rating: null,
             url: 'https://book.douban.com/subject/70001/' });
-        }
-        /* 假 Worker：/oop*（场景 X）。真 Worker 里 Cookie 存在密钥里，见多抓鱼查询端点 */
-        if (u.pathname === '/oop' || u.pathname.indexOf('/oop/') === 0) {
-          const key = req.headers['x-book-key'] || '';
-          const readBody = cb => {
-            let d = '';
-            req.on('data', c => { d += c; });
-            req.on('end', () => cb(d));
-          };
-          if (key !== 'test-key') return send({ error: 'unauthorized' }, 401);
-          if (u.pathname === '/oop/status' && req.method === 'GET') {
-            return send({
-              ok: true, configured: !!dzy.cookie, valid: !!(dzy.cookie && dzy.valid),
-              state: dzy.cookie ? (dzy.valid ? 'valid' : 'expired') : 'missing',
-              updatedAt: dzy.updatedAt, canUpdate: true,
-            });
-          }
-          if (u.pathname === '/oop' && req.method === 'GET') {
-            const isbn = u.searchParams.get('isbn') || '';
-            dzy.oopLog.push(isbn);
-            if (!dzy.cookie || !dzy.valid) {
-              return send({ isbn: isbn, status: 'auth_expired', outOfPrint: null });
-            }
-            if (isbn === '9787307223950') {
-              return send({ isbn: isbn, status: 'out_of_print', outOfPrint: true,
-                id: '600001', url: 'https://www.duozhuayu.com/books/600001' });
-            }
-            return send({ isbn: isbn, status: 'in_print', outOfPrint: false,
-              id: '62544414483939689', url: 'https://www.duozhuayu.com/books/62544414483939689' });
-          }
-          if (u.pathname === '/oop/cookie' && req.method === 'POST') {
-            return readBody(d => {
-              let b = {}; try { b = JSON.parse(d); } catch (e) {}
-              dzy.cookieLog.push(String((b && b.cookie) || ''));
-              if (!b || !b.cookie || String(b.cookie).indexOf('bad') > -1) {
-                return send({ error: 'Cookie 无效或已过期，请重新登录多抓鱼后再复制' }, 400);
-              }
-              dzy.cookie = String(b.cookie);
-              dzy.valid = true; dzy.state = 'valid';
-              dzy.updatedAt = '2026-12-23T05:10:00.000Z';
-              send({ ok: true, configured: true, valid: true, updatedAt: dzy.updatedAt });
-            });
-          }
-          return send({ error: 'not found' }, 404);
         }
         /* 假 Worker：/gh/*（场景 T）。真 Worker 里 PAT 存在密钥中、页面只带口令，
            这里只需要能验「请求带没带口令」和「推上去的内容对不对」 */
@@ -1572,7 +1523,7 @@ async function pickCat(page, c1, c2) {
     });
   });
   await page4.close();
-  /* ---------- 场景 X：导入后多抓鱼绝版查询 + Cookie 刷新（方案 1 手动粘贴） ---------- */
+  /* ---------- 场景 X：导入后多抓鱼绝版查询（油猴脚本桥接） ---------- */
   const page5 = await browser.newPage();
   const err5 = [];
   page5.on('pageerror', e => err5.push('pageerror: ' + e.message));
@@ -1580,6 +1531,40 @@ async function pickCat(page, c1, c2) {
   await page5.setViewport({ width: 1440, height: 800 });
   await page5.goto(URL_ONLINE, { waitUntil: 'load' });
   await sleep(300);
+  /* 模拟 Tampermonkey 脚本在平台页的桥接层：设置 data-dzy-helper、响应 ping/lookup */
+  await page5.evaluateOnNewDocument(() => {
+    window.__dzyMode = 'ok';
+    window.__dzyLog = [];
+    const setReady = () => {
+      document.documentElement.setAttribute('data-dzy-helper', '1');
+      window.postMessage({ source: 'booklib-helper', type: 'dzy-ready' }, '*');
+    };
+    if (document.documentElement) setReady();
+    else document.addEventListener('DOMContentLoaded', setReady);
+    setTimeout(setReady, 100);
+    window.addEventListener('message', ev => {
+      const d = ev && ev.data;
+      if (!d || typeof d !== 'object' || d.source !== 'booklib') return;
+      if (d.type === 'dzy-ping') { setReady(); return; }
+      if (d.type !== 'dzy-lookup') return;
+      window.__dzyLog.push({ id: d.id, isbn: d.isbn, bookId: d.bookId });
+      setTimeout(() => {
+        const mode = window.__dzyMode || 'ok';
+        const res = { source: 'booklib-helper', type: 'dzy-result', id: d.id, bookId: d.bookId };
+        if (mode === 'ok') {
+          if (d.isbn === '9787307223950') { res.status = 'out_of_print'; res.outOfPrint = true; }
+          else { res.status = 'in_print'; res.outOfPrint = false; }
+        } else if (mode === 'auth') {
+          res.status = 'auth_expired';
+        } else if (mode === 'notfound') {
+          res.status = 'not_found';
+        } else {
+          res.status = 'error'; res.error = 'mock';
+        }
+        window.postMessage(res, '*');
+      }, 80);
+    });
+  });
   cloudFiles['data/library.json'] = JSON.stringify({ status: {}, added: [],
     g: { list: null, map: {} }, deleted: [], cover: {}, savedAt: '2026-01-01T00:00:00.000Z' });
   await page5.evaluate(() => {
@@ -1593,21 +1578,25 @@ async function pickCat(page, c1, c2) {
   await sleep(900);
   await page5.click('#btnCloud'); await sleep(500);
   const x1 = await page5.evaluate(() => {
-    const btn = document.getElementById('btnDzySave');
+    const btn = document.getElementById('btnDzyCheck');
     return {
       open: !document.getElementById('cloudOverlay').hidden,
       hasSec: !!document.getElementById('dzySec'),
+      hasCookieInput: !!document.getElementById('dzyCookie'),
       badge: document.getElementById('badgeDzy').textContent,
       dot: document.getElementById('dzyDot').className,
       text: document.getElementById('dzyStatusText').textContent,
-      btnBg: getComputedStyle(btn).backgroundColor,
-      btnBorder: getComputedStyle(btn).borderTopColor,
+      helperState: document.getElementById('dzyHelperState').textContent,
+      btnText: btn ? btn.textContent : '',
+      btnBg: btn ? getComputedStyle(btn).backgroundColor : '',
+      btnBorder: btn ? getComputedStyle(btn).borderTopColor : '',
     };
   });
-  ok('X1 云同步弹层新增多抓鱼区：已连接绿点 + 白底描边按钮',
-    x1.open && x1.hasSec && x1.badge === '已连接' && x1.dot.indexOf('off') === -1 &&
-    x1.text.indexOf('登录状态有效') > -1 && x1.btnBg === 'rgb(255, 255, 255)' &&
-    x1.btnBorder === 'rgb(220, 220, 220)', JSON.stringify(x1));
+  ok('X1 云同步弹层多抓鱼区显示油猴脚本已连接（绿点、无 Cookie 输入框、重新检测按钮）',
+    x1.open && x1.hasSec && !x1.hasCookieInput && x1.badge === '已启用' &&
+    x1.dot.indexOf('off') === -1 && x1.text.indexOf('多抓鱼助手已启用') > -1 &&
+    x1.helperState.indexOf('脚本已连接') > -1 && x1.btnText === '重新检测' &&
+    x1.btnBg === 'rgb(255, 255, 255)' && x1.btnBorder === 'rgb(220, 220, 220)', JSON.stringify(x1));
   await page5.keyboard.press('Escape'); await sleep(200);
 
   const addManualBook = async (title, isbn) => {
@@ -1622,11 +1611,12 @@ async function pickCat(page, c1, c2) {
     const b = (s.added || []).find(x => x.title === '绝版查询测试书') || {};
     const card = [...document.querySelectorAll('.grid .card')].find(c => c.dataset.id === b.id);
     const tag = card && card.querySelector('.oop');
-    return { oop: b.outOfPrint, hasTag: !!tag, tagText: tag ? tag.textContent : '' };
+    return { oop: b.outOfPrint, hasTag: !!tag, tagText: tag ? tag.textContent : '',
+      log: window.__dzyLog || [] };
   });
-  ok('X2 导入带连字符 ISBN → 清洗后查询并回填绝版标签',
+  ok('X2 导入带连字符 ISBN → 清洗后发给助手查询并回填绝版标签',
     x2.oop === true && x2.hasTag && x2.tagText === '绝版' &&
-    dzy.oopLog.indexOf('9787307223950') > -1, JSON.stringify({ x2: x2, log: dzy.oopLog }));
+    x2.log.some(l => l.isbn === '9787307223950'), JSON.stringify(x2));
 
   await addManualBook('非绝版查询测试书', '9787510057779');
   const x3 = await page5.evaluate(() => {
@@ -1635,11 +1625,10 @@ async function pickCat(page, c1, c2) {
     const card = [...document.querySelectorAll('.grid .card')].find(c => c.dataset.id === b.id);
     return { oop: b.outOfPrint, hasTag: !!(card && card.querySelector('.oop')) };
   });
-  ok('X3 多抓鱼明确未绝版 → 写 outOfPrint:false 且不显示标签',
+  ok('X3 助手明确回传未绝版 → 写 outOfPrint:false 且不显示标签',
     x3.oop === false && !x3.hasTag, JSON.stringify(x3));
 
-  dzy.valid = false;
-  dzy.updatedAt = '2026-12-22T03:42:00.000Z';
+  await page5.evaluate(() => { window.__dzyMode = 'auth'; });
   await addManualBook('失效提醒测试书', '9787559848048');
   await sleep(300);
   const x4 = await page5.evaluate(() => {
@@ -1662,47 +1651,50 @@ async function pickCat(page, c1, c2) {
     badge: document.getElementById('badgeDzy').textContent,
     dotOff: document.getElementById('dzyDot').className.indexOf('off') > -1,
     status: document.getElementById('dzyStatusText').textContent,
-    placeholder: document.getElementById('dzyCookie').placeholder,
+    helperState: document.getElementById('dzyHelperState').textContent,
+    hint: document.getElementById('dzyHint').textContent,
   }));
-  ok('X5 点「去刷新」关闭提醒并打开云同步弹层：需刷新灰点 + 输入框可见',
+  ok('X5 点「去刷新」关闭提醒并打开云同步弹层：需刷新灰点 + 提示重新登录',
     x5.toastHidden && x5.cloudOpen && x5.badge === '需刷新' && x5.dotOff &&
-    x5.status.indexOf('登录已失效') > -1 &&
-    x5.placeholder.indexOf('粘贴多抓鱼 Cookie') > -1, JSON.stringify(x5));
+    x5.status.indexOf('登录已失效') > -1 && x5.hint.indexOf('重新登录') > -1 &&
+    x5.helperState.indexOf('登录已失效') > -1, JSON.stringify(x5));
 
-  await page5.type('#dzyCookie', 'sess=renewed; sid=abc');
-  await page5.click('#btnDzySave'); await sleep(500);
+  await page5.keyboard.press('Escape'); await sleep(200);
+  await page5.evaluate(() => { window.__dzyMode = 'ok'; });
+  await addManualBook('恢复查询测试书', '9787536692930');
+  await page5.click('#btnCloud'); await sleep(500);
+  await page5.click('#btnDzyCheck'); await sleep(500);
   const x6 = await page5.evaluate(() => {
-    const btn = document.getElementById('btnDzySave');
+    const s = JSON.parse(localStorage.getItem('booklib.v1') || '{}');
+    const b = (s.added || []).find(x => x.title === '恢复查询测试书') || {};
+    const card = [...document.querySelectorAll('.grid .card')].find(c => c.dataset.id === b.id);
     return {
+      oop: b.outOfPrint,
+      hasTag: !!(card && card.querySelector('.oop')),
       badge: document.getElementById('badgeDzy').textContent,
       dot: document.getElementById('dzyDot').className,
       status: document.getElementById('dzyStatusText').textContent,
-      input: document.getElementById('dzyCookie').value,
-      placeholder: document.getElementById('dzyCookie').placeholder,
-      btnBg: getComputedStyle(btn).backgroundColor,
-      btnBorderW: getComputedStyle(btn).borderTopWidth,
-      note: document.getElementById('cloudNote').textContent,
+      helperState: document.getElementById('dzyHelperState').textContent,
     };
   });
-  ok('X6 粘贴 Cookie 保存并刷新 → 已连接绿点、输入框清空、按钮白底描边',
-    x6.badge === '已连接' && x6.dot.indexOf('off') === -1 &&
-    x6.status.indexOf('登录状态有效') > -1 && x6.input === '' &&
-    x6.placeholder.indexOf('粘贴新的 Cookie') > -1 &&
-    x6.btnBg === 'rgb(255, 255, 255)' && x6.btnBorderW === '1px' &&
-    dzy.cookie === 'sess=renewed; sid=abc' && x6.note.indexOf('多抓鱼登录已更新') > -1,
-    JSON.stringify({ x6: x6, cookie: dzy.cookie }));
+  ok('X6 登录恢复后再导入 → 查询成功并恢复已启用绿点',
+    x6.oop === false && !x6.hasTag && x6.badge === '已启用' &&
+    x6.dot.indexOf('off') === -1 && x6.status.indexOf('多抓鱼助手已启用') > -1 &&
+    x6.helperState.indexOf('脚本已连接') > -1, JSON.stringify(x6));
 
-  await page5.type('#dzyCookie', 'bad=1');
-  await page5.click('#btnDzySave'); await sleep(400);
-  const x7 = await page5.evaluate(() => ({
-    badge: document.getElementById('badgeDzy').textContent,
-    dotOff: document.getElementById('dzyDot').className.indexOf('off') > -1,
-    status: document.getElementById('dzyStatusText').textContent,
-    btnText: document.getElementById('btnDzySave').textContent,
-  }));
-  ok('X7 Cookie 无效时保存失败有提示且按钮恢复可用',
-    x7.badge === '需刷新' && x7.dotOff && x7.status.indexOf('保存失败：') > -1 &&
-    x7.btnText === '保存并刷新', JSON.stringify(x7));
+  await page5.keyboard.press('Escape'); await sleep(200);
+  await page5.evaluate(() => { window.__dzyMode = 'notfound'; });
+  await addManualBook('查无结果测试书', '9780000000000');
+  const x7 = await page5.evaluate(() => {
+    const s = JSON.parse(localStorage.getItem('booklib.v1') || '{}');
+    const b = (s.added || []).find(x => x.title === '查无结果测试书') || {};
+    const t = document.getElementById('oopToast');
+    return { hasOop: Object.prototype.hasOwnProperty.call(b, 'outOfPrint'),
+      toastVisible: !!(t && !t.hidden) };
+  });
+  ok('X7 多抓鱼查无此书 → 不写 outOfPrint、不弹失败提醒',
+    !x7.hasOop && !x7.toastVisible, JSON.stringify(x7));
+
   ok('X8 多抓鱼链路无 JS 报错', err5.filter(function (e) {
     return e.indexOf('ERR_CONNECTION_REFUSED') === -1 && e.indexOf('Failed to load resource') === -1;
   }).length === 0, err5.join(' | ').slice(0, 300));
