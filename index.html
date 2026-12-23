@@ -365,6 +365,42 @@
   .btn-cloud-sub:hover { border-color: #C4C4C4; }
   .cloud-note { margin-top: 10px; font-size: 11px; line-height: 16px; color: var(--label); }
 
+  /* —— 多抓鱼绝版查询（2026-12-23 手动粘贴 Cookie 方案，版式对齐设计稿） —— */
+  .dzy-input-row { margin-top: 10px; display: flex; align-items: center; gap: 8px; }
+  .dzy-input { flex: 1; min-width: 0; height: 36px; border: none; outline: none; background: var(--ctrl);
+    border-radius: 12px; padding: 0 12px; font-size: 12px; color: var(--ink); }
+  .dzy-input::placeholder { color: var(--label); }
+  .btn-dzy { flex: 0 0 auto; height: 36px; padding: 0 13px; border-radius: 12px; background: #fff;
+    border: 1px solid #DCDCDC; color: var(--solid); font-size: 12px; white-space: nowrap; }
+  .btn-dzy:hover:not(:disabled) { border-color: #C4C4C4; }
+  .btn-dzy:disabled { opacity: 0.55; cursor: not-allowed; }
+  .dzy-foot { margin-top: 8px; display: flex; align-items: center; justify-content: space-between;
+    flex-wrap: wrap; gap: 6px 10px; }
+  .dzy-status { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 11px;
+    line-height: 1; color: var(--label); white-space: nowrap; }
+  .dzy-status .dzy-text { display: block; overflow: hidden; text-overflow: ellipsis;
+    transform: translateY(-0.5px); }
+  .dzy-dot { box-sizing: border-box; width: 6px; height: 6px; border-radius: 12px;
+    background: var(--owned); flex: 0 0 6px; transform: translateY(-0.5px); }
+  .dzy-dot.off { background: #BDBDBD; }
+  .dzy-link { flex: 0 0 auto; font-size: 11px; line-height: 16px; color: #6B6B6B; cursor: pointer; }
+  .dzy-link:hover { color: var(--solid); }
+
+  /* —— 导入后多抓鱼检索失败提醒（底部居中胶囊） —— */
+  .oop-toast { position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%);
+    display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 10px 0 16px;
+    max-width: calc(100vw - 24px); box-sizing: border-box;
+    background: #fff; border: 1px solid var(--line); border-radius: 12px;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, .14); z-index: 80; white-space: nowrap; }
+  .oop-toast[hidden] { display: none; }
+  .oop-toast .oop-msg { display: inline-flex; align-items: center; height: 42px;
+    font-size: 13px; line-height: 1; color: var(--ink); }
+  .oop-toast .oop-msg > span { display: block; transform: translateY(-1px); }
+  .oop-toast .oop-act { display: inline-flex; align-items: center; justify-content: center;
+    height: 28px; padding: 0 10px; border-radius: 12px; background: var(--ctrl);
+    color: var(--solid); font-size: 12px; line-height: 1; font-weight: 500; }
+  .oop-toast .oop-act > span { display: block; transform: translateY(-0.5px); }
+
   @media (max-width: 1240px) {
     .main { padding: 14px 48px 28px; }
     .searchbox { width: 220px; }
@@ -605,6 +641,22 @@
         <p class="cloud-hint">已内置，留空即用；只有换部署域名时才需要填</p>
         <input class="cloud-input" id="cloudDoubanUrl" type="url" placeholder="https://douban.sunyh.ac.cn（内置）" autocomplete="off">
         <p class="cloud-doc">本机服务在跑时优先走本机，否则自动回落云端；搜索、封面、入库都走它</p>
+      </div>
+
+      <div class="cloud-sec" id="dzySec">
+        <div class="cloud-sec-head">
+          <span class="cloud-sec-title">多抓鱼绝版查询</span>
+          <span class="cloud-badge off" id="badgeDzy">未配置</span>
+        </div>
+        <p class="cloud-hint" id="dzyHint">导入图书后自动查询“稀缺绝版”标签，登录态保存在云端、所有设备共用</p>
+        <div class="dzy-input-row">
+          <input class="dzy-input" id="dzyCookie" type="password" placeholder="粘贴多抓鱼 Cookie" autocomplete="off">
+          <button class="btn-dzy" id="btnDzySave" type="button">保存并刷新</button>
+        </div>
+        <div class="dzy-foot">
+          <span class="dzy-status"><span class="dzy-dot off" id="dzyDot"></span><span class="dzy-text" id="dzyStatusText">尚未保存 Cookie</span></span>
+          <a class="dzy-link" id="btnDzyLogin" href="https://www.duozhuayu.com/" target="_blank" rel="noopener">打开多抓鱼登录页 ↗</a>
+        </div>
       </div>
 
       <div class="cloud-hr"></div>
@@ -1583,6 +1635,7 @@
       state.q = "";
       document.getElementById("searchInput").value = "";
       renderAll();
+      queueOopLookup(book);
     }
 
     /* ---------- 云同步 ----------
@@ -1628,6 +1681,7 @@
       document.getElementById("cloudFold").textContent = "▸ 口令是什么 · 说明";
       updateCloudBadges();
       setCloudNote("改动会自动同步 · 口令只存本机浏览器");
+      refreshDzyStatus();
       document.getElementById("cloudOverlay").hidden = false;
     }
     function closeCloud() { document.getElementById("cloudOverlay").hidden = true; }
@@ -1655,6 +1709,176 @@
       setCloudNote(key ? "口令已保存（仅存本机浏览器）" : "未填口令：可以看云端书库，但改动同步不上去。");
       probeDouban();          // 豆瓣地址可能被改（或清空），重新探一次
       if (key) scheduleAutoPush();
+      refreshDzyStatus();
+    }
+
+    /* ---------- 多抓鱼绝版查询（Worker /oop，手动粘贴 Cookie） ----------
+       Cookie 只存在 Worker 密钥里，页面不存；云同步弹层只负责保存/检查状态。
+       导入成功后异步查一次，只回填 outOfPrint（true/false），不阻塞入库；
+       登录失效或查询技术失败时弹底部提醒「多抓鱼检索失败 / 去刷新」。 */
+    var dzyStatusSeq = 0;
+    function dzySetStatus(badge, badgeOff, dotOn, text) {
+      var b = document.getElementById("badgeDzy");
+      if (b) { b.textContent = badge; b.className = "cloud-badge" + (badgeOff ? " off" : ""); }
+      var d = document.getElementById("dzyDot");
+      if (d) d.className = "dzy-dot" + (dotOn ? "" : " off");
+      var t = document.getElementById("dzyStatusText");
+      if (t) { t.textContent = text; t.title = text; }
+    }
+    function dzySetHint(text) {
+      var el = document.getElementById("dzyHint");
+      if (el) el.textContent = text;
+    }
+    function dzyFmtUpdated(iso) {
+      if (!iso) return "";
+      var d = new Date(iso);
+      if (isNaN(d.getTime())) return "";
+      function p2(n) { return (n < 10 ? "0" : "") + n; }
+      var now = new Date();
+      var sameDay = d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth() && d.getDate() === now.getDate();
+      return (sameDay ? "今天 " : p2(d.getMonth() + 1) + "-" + p2(d.getDate()) + " ") +
+        p2(d.getHours()) + ":" + p2(d.getMinutes());
+    }
+    function updateDzyInputPlaceholder(configured) {
+      var inp = document.getElementById("dzyCookie");
+      if (inp) inp.placeholder = configured ? "粘贴新的 Cookie（仅更新时填写）" : "粘贴多抓鱼 Cookie";
+    }
+    function refreshDzyStatus() {
+      var seq = ++dzyStatusSeq;
+      var cfg = cloudCfg();
+      if (!cfg) {
+        dzyStatusSeq++;
+        updateDzyInputPlaceholder(false);
+        dzySetHint("导入图书后自动查询“稀缺绝版”标签，登录态保存在云端、所有设备共用");
+        dzySetStatus("未配置", true, false, "请先填写上方云端口令");
+        return;
+      }
+      dzySetStatus("检查中", true, false, "正在检查登录状态…");
+      fetch(svcBase() + "/oop/status?t=" + Date.now(), { headers: ghHeaders(cfg), cache: "no-store" })
+        .then(function (r) {
+          if (!r.ok) throw new Error(r.status === 401 ? "云端口令无效" : ("HTTP " + r.status));
+          return r.json();
+        })
+        .then(function (j) {
+          if (seq !== dzyStatusSeq) return;
+          j = j || {};
+          var tail = j.updatedAt ? " · " + dzyFmtUpdated(j.updatedAt) + " 检查" : "";
+          if (j.valid && j.state === "valid") {
+            updateDzyInputPlaceholder(true);
+            dzySetHint("导入图书后自动查询“稀缺绝版”标签，登录态保存在云端、所有设备共用");
+            dzySetStatus("已连接", false, true, "登录状态有效" + tail);
+          } else if (j.state === "unavailable") {
+            updateDzyInputPlaceholder(true);
+            dzySetHint("暂时无法连接多抓鱼检查登录态；导入图书时若查询失败会提醒");
+            dzySetStatus("需刷新", true, false, "登录状态未知 · 暂时无法连接多抓鱼");
+          } else if (j.configured) {
+            updateDzyInputPlaceholder(false);
+            dzySetHint("登录已失效，导入后的绝版查询已暂停；登录多抓鱼后粘贴 Cookie 即可恢复");
+            dzySetStatus("需刷新", true, false, "登录已失效" + tail);
+          } else {
+            updateDzyInputPlaceholder(false);
+            dzySetHint("导入图书后自动查询“稀缺绝版”标签，登录态保存在云端、所有设备共用");
+            dzySetStatus("未配置", true, false, "尚未保存 Cookie");
+          }
+        })
+        .catch(function (e) {
+          if (seq !== dzyStatusSeq) return;
+          updateDzyInputPlaceholder(false);
+          dzySetStatus("需刷新", true, false, "状态检查失败：" + (e && e.message ? e.message : "网络错误"));
+        });
+    }
+    function saveDzyCookie() {
+      var cfg = cloudCfg();
+      var inp = document.getElementById("dzyCookie");
+      var btn = document.getElementById("btnDzySave");
+      var cookie = inp ? inp.value.trim() : "";
+      if (!cfg) {
+        dzySetStatus("未配置", true, false, "请先填写上方云端口令");
+        var keyEl = document.getElementById("cloudKey");
+        if (keyEl) keyEl.focus();
+        return;
+      }
+      if (!cookie) {
+        if (inp) inp.focus();
+        dzySetStatus("需刷新", true, false, "请先粘贴多抓鱼 Cookie");
+        return;
+      }
+      if (btn) { btn.disabled = true; btn.textContent = "校验中…"; }
+      fetch(svcBase() + "/oop/cookie", {
+        method: "POST", headers: ghHeaders(cfg), body: JSON.stringify({ cookie: cookie })
+      }).then(function (r) {
+        return r.json().catch(function () { return null; }).then(function (j) {
+          if (!r.ok) throw new Error((j && j.error) || ("HTTP " + r.status));
+          return j || {};
+        });
+      }).then(function (j) {
+        if (inp) inp.value = "";
+        updateDzyInputPlaceholder(true);
+        dzySetHint("导入图书后自动查询“稀缺绝版”标签，登录态保存在云端、所有设备共用");
+        var tail = j.updatedAt ? " · " + dzyFmtUpdated(j.updatedAt) + " 检查" : "";
+        dzySetStatus("已连接", false, true, "登录状态有效" + tail);
+        setCloudNote("多抓鱼登录已更新");
+      }).catch(function (e) {
+        dzySetStatus("需刷新", true, false, "保存失败：" + (e && e.message ? e.message : "网络错误"));
+      }).then(function () {
+        if (btn) { btn.disabled = false; btn.textContent = "保存并刷新"; }
+      });
+    }
+    var oopToastTimer = null;
+    function hideOopToast() {
+      var t = document.getElementById("oopToast");
+      if (t) t.hidden = true;
+      if (oopToastTimer) { clearTimeout(oopToastTimer); oopToastTimer = null; }
+    }
+    function showOopToast() {
+      var t = document.getElementById("oopToast");
+      if (!t) {
+        t = document.createElement("div");
+        t.id = "oopToast"; t.className = "oop-toast"; t.setAttribute("role", "status");
+        t.innerHTML = '<span class="oop-msg"><span>多抓鱼检索失败</span></span>' +
+          '<button type="button" class="oop-act" id="oopToastAct"><span>去刷新</span></button>';
+        document.body.appendChild(t);
+        var act = document.getElementById("oopToastAct");
+        if (act) act.addEventListener("click", function () {
+          hideOopToast();
+          openCloud();
+          setTimeout(function () {
+            var inp = document.getElementById("dzyCookie");
+            if (inp) inp.focus();
+          }, 60);
+        });
+      }
+      t.hidden = false;
+      if (oopToastTimer) clearTimeout(oopToastTimer);
+      oopToastTimer = setTimeout(hideOopToast, 15000);
+    }
+    /* 导入图书后异步查多抓鱼：只回填 outOfPrint，不阻塞入库；查询失败只弹提醒 */
+    function queueOopLookup(book) {
+      if (!book || !book.id) return;
+      var isbn = cleanIsbn(book.isbn || "");
+      if (isbn.length < 10 || isbn.length > 13) return;
+      var cfg = cloudCfg();
+      if (!cfg) return;
+      fetch(svcBase() + "/oop?isbn=" + encodeURIComponent(isbn) + "&t=" + Date.now(),
+        { headers: ghHeaders(cfg), cache: "no-store" })
+        .then(function (r) {
+          return r.json().catch(function () { return null; }).then(function (j) {
+            return { ok: r.ok, status: r.status, j: j || {} };
+          });
+        })
+        .then(function (res) {
+          var j = res.j;
+          if (!res.ok || j.status === "auth_expired" || j.status === "error") { showOopToast(); return; }
+          if (j.status !== "out_of_print" && j.status !== "in_print") return;
+          var b = findBook(book.id);
+          if (!b) return;
+          var val = j.status === "out_of_print";
+          if (b.outOfPrint === val) return;
+          b.outOfPrint = val;
+          saveStore();
+          renderAll();
+        })
+        .catch(function () { showOopToast(); });
     }
 
     /* ---------- 自动同步 ----------
@@ -2450,6 +2674,10 @@
       var nowOpen = s.hidden;
       s.hidden = !nowOpen;
       this.textContent = (nowOpen ? "▾ " : "▸ ") + "口令是什么 · 说明";
+    });
+    document.getElementById("btnDzySave").addEventListener("click", saveDzyCookie);
+    document.getElementById("dzyCookie").addEventListener("keydown", function (e) {
+      if (e.key === "Enter") { e.preventDefault(); saveDzyCookie(); }
     });
     document.getElementById("btnAdd").addEventListener("click", openAdd);
     document.getElementById("btnCloseAdd").addEventListener("click", closeAdd);
