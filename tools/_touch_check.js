@@ -496,12 +496,13 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
         panelCx: mid(pr), coverCx: mid(cover), h2Cx: mid(h2), subCx: sr ? mid(sr) : 999,
         actsCx: mid(ar), hasSub: !!sr && sub.textContent.trim().length > 0,
         topGap: cover.top - pr.top,
+        leftGap: ir.left - pr.left, rightGap: pr.right - ir.right,
         bottomGap: parseFloat(pcs.paddingBottom) + parseFloat(bcs.marginBottom),
         orderOk: cover.bottom <= h2.top + 0.5 && !!sr && h2.bottom <= sr.top + 0.5 &&
           sr.bottom <= ar.top + 0.5 && ar.bottom <= line.top + 0.5,
         btnTops, btnCount: btnTops.length,
         lineW: line.width, infoW: ir.width, lineR: line.right, metaW: meta.width,
-        contentR: pr.right - 16, sw: p.scrollWidth, cw: p.clientWidth,
+        contentR: pr.right - 20, sw: p.scrollWidth, cw: p.clientWidth,
       };
     });
     ok(tag + 'd ' + vp.w + 'px 详情卡封面居上居中，标题/副标题两行居中，上传/编辑/删除同行居中，分隔线铺到内容右端',
@@ -514,7 +515,8 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
       Math.abs(detailBox.lineW - detailBox.infoW) < 0.6 &&
       Math.abs(detailBox.lineR - detailBox.contentR) < 0.6 &&
       Math.abs(detailBox.metaW - detailBox.infoW) < 0.6 && detailBox.sw <= detailBox.cw + 1 &&
-      Math.abs(detailBox.topGap - 24) < 0.6 && Math.abs(detailBox.bottomGap - 24) < 0.6,
+      Math.abs(detailBox.topGap - 28) < 0.6 && Math.abs(detailBox.bottomGap - 28) < 0.6 &&
+      Math.abs(detailBox.leftGap - 20) < 0.6 && Math.abs(detailBox.rightGap - 20) < 0.6,
       JSON.stringify(detailBox));
     await page.evaluate(() => { document.getElementById('dEdit').click(); });
     await sleep(250);
