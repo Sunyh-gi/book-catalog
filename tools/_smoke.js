@@ -855,6 +855,7 @@ async function pickCat(page, c1, c2) {
     cloudTitle: document.querySelectorAll('#cloudOverlay .cloud-sec-title')[0].textContent,
     doubanTitle: document.querySelectorAll('#cloudOverlay .cloud-sec-title')[1].textContent,
     subtitle: document.querySelector('#cloudOverlay .add-head p') ? document.querySelector('#cloudOverlay .add-head p').textContent : '',
+    hint: document.querySelector('#cloudOverlay .cloud-hint') ? document.querySelector('#cloudOverlay .cloud-hint').textContent : '',
     noteHidden: document.getElementById('cloudNote').hidden,
     noteText: document.getElementById('cloudNote').textContent,
   }));
@@ -863,7 +864,7 @@ async function pickCat(page, c1, c2) {
     !!stS.ph && !!stS.badge && stS.stepsHidden === true && stS.doubanStepsHidden === true &&
     stS.dzyStepsHidden === true && stS.dzyTitle === '多抓鱼云端服务' &&
     stS.cloudTitle === '云端书库口令' && stS.doubanTitle === '豆瓣云端服务' &&
-    stS.subtitle === '' && stS.noteHidden === true && stS.noteText === '', JSON.stringify(stS));
+    stS.subtitle === '' && stS.hint === '' && stS.noteHidden === true && stS.noteText === '', JSON.stringify(stS));
   await page.click('#doubanFold'); await sleep(100);
   ok('S2b 点豆瓣云端服务说明展开、再点收起',
     await page.evaluate(() => {
