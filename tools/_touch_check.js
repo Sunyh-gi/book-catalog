@@ -490,9 +490,13 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
       const meta = p.querySelector('.d-meta').getBoundingClientRect();
       const mid = r => r.left + r.width / 2;
       const btnTops = Array.from(acts.querySelectorAll('.d-linkish')).map(b => Math.round(b.getBoundingClientRect().top));
+      const buy = p.querySelector('.d-buy-row');
+      const pcs = getComputedStyle(p), bcs = getComputedStyle(buy);
       return {
         panelCx: mid(pr), coverCx: mid(cover), h2Cx: mid(h2), subCx: sr ? mid(sr) : 999,
         actsCx: mid(ar), hasSub: !!sr && sub.textContent.trim().length > 0,
+        topGap: cover.top - pr.top,
+        bottomGap: parseFloat(pcs.paddingBottom) + parseFloat(bcs.marginBottom),
         orderOk: cover.bottom <= h2.top + 0.5 && !!sr && h2.bottom <= sr.top + 0.5 &&
           sr.bottom <= ar.top + 0.5 && ar.bottom <= line.top + 0.5,
         btnTops, btnCount: btnTops.length,
@@ -509,7 +513,8 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
       detailBox.btnTops.every(t => Math.abs(t - detailBox.btnTops[0]) <= 1) &&
       Math.abs(detailBox.lineW - detailBox.infoW) < 0.6 &&
       Math.abs(detailBox.lineR - detailBox.contentR) < 0.6 &&
-      Math.abs(detailBox.metaW - detailBox.infoW) < 0.6 && detailBox.sw <= detailBox.cw + 1,
+      Math.abs(detailBox.metaW - detailBox.infoW) < 0.6 && detailBox.sw <= detailBox.cw + 1 &&
+      Math.abs(detailBox.topGap - 24) < 0.6 && Math.abs(detailBox.bottomGap - 24) < 0.6,
       JSON.stringify(detailBox));
     await page.evaluate(() => { document.getElementById('dEdit').click(); });
     await sleep(250);
