@@ -1451,6 +1451,26 @@ async function pickCat(page, c1, c2) {
     putCount('covers/cloud/b-2001.jpg') === b4.a && putCount('data/library.json') === b4.d,
     JSON.stringify({ before: b4, after: { a: putCount('covers/cloud/b-2001.jpg'),
       d: putCount('data/library.json') } }));
+  /* U6：云端显式 outOfPrint:false 要覆盖本机旧的 true（撤下绝版必须能同步清掉本机标签） */
+  await page4.evaluate(d => {
+    localStorage.setItem('booklib.v1', JSON.stringify(d));
+    localStorage.setItem('booklib.cloud', JSON.stringify({ key: 'test-key' }));
+    localStorage.setItem('booklib.doubancloud', JSON.stringify({ url: 'http://127.0.0.1:9999' }));
+  }, { status: {}, g: { list: null, map: {} }, deleted: [], cover: {},
+    added: [{ id: 'b-2001', title: '增量同步测试甲', author: '', cover: '', outOfPrint: true }] });
+  cloudFiles['data/library.json'] = JSON.stringify({
+    status: {}, g: { list: null, map: {} }, deleted: [], cover: {}, savedAt: '2026-01-01T00:00:00.000Z',
+    added: [{ id: 'b-2001', title: '增量同步测试甲', author: '', cover: '', outOfPrint: false }]
+  });
+  await page4.reload({ waitUntil: 'load' });
+  await sleep(900);
+  const u6 = await page4.evaluate(() => {
+    const s = JSON.parse(localStorage.getItem('booklib.v1') || '{}');
+    const b = (s.added || []).find(x => x.id === 'b-2001') || {};
+    return { oop: b.outOfPrint, hasLabel: !!document.querySelector('.grid .card[data-id="b-2001"] .oop') };
+  });
+  ok('U6 云端 outOfPrint:false 清除本机旧 true（绝版撤下生效）',
+    u6.oop === undefined && !u6.hasLabel, JSON.stringify(u6));
   /* ---------- 场景 V：出版社误并出版日期的启动自愈 ----------
      豆瓣部分条目日期标签是「出版时间」，旧 Worker 解析不认识 → 被当续行拼进 publisher。
      锁死：启动时 publisher 去掉日期尾巴、pubDate 补上、社名与年份原样保留。 */
