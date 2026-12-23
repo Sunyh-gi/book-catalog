@@ -340,7 +340,6 @@
   .cloud-sec + .cloud-sec { margin-top: 18px; }
   .cloud-sec-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
   .cloud-sec-title { font-size: 13px; font-weight: 500; color: var(--solid); }
-  .cloud-sec-title .opt { margin-left: 6px; font-size: 12px; font-weight: 400; color: var(--label); }
   .cloud-badge { flex: 0 0 auto; font-size: 11px; line-height: 16px; padding: 2px 8px; border-radius: 12px;
     background: var(--solid); color: #fff; }
   .cloud-badge.off { background: #fff; color: var(--label); border: 1px solid #DCDCDC; }
@@ -364,25 +363,26 @@
     border: 1px solid #DCDCDC; color: var(--solid); font-size: 13px; }
   .btn-cloud-sub:hover { border-color: #C4C4C4; }
   .cloud-note { margin-top: 10px; font-size: 11px; line-height: 16px; color: var(--label); }
+  .cloud-note[hidden] { display: none; }
 
-  /* —— 多抓鱼绝版查询（2026-12-23 油猴脚本桥接方案） —— */
-  .dzy-input-row { margin-top: 10px; display: flex; align-items: center; gap: 8px; }
-  .dzy-helper-state { flex: 1; min-width: 0; font-size: 11px; line-height: 16px; color: var(--label);
-    overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .btn-dzy { flex: 0 0 auto; height: 36px; padding: 0 13px; border-radius: 12px; background: #fff;
+  /* —— 多抓鱼云端服务（Edge 扩展桥接；B 方案双行布局） —— */
+  .dzy-row { margin-top: 12px; display: flex; align-items: center; gap: 10px; }
+  .dzy-status { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px;
+    font-size: 12px; line-height: 17px; color: var(--ink); white-space: nowrap; }
+  .dzy-status .dzy-text { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis;
+    transform: translateY(-0.5px); }
+  .btn-dzy { flex: 0 0 auto; height: 32px; padding: 0 12px; border-radius: 12px; background: #fff;
     border: 1px solid #DCDCDC; color: var(--solid); font-size: 12px; white-space: nowrap; }
   .btn-dzy:hover:not(:disabled) { border-color: #C4C4C4; }
   .btn-dzy:disabled { opacity: 0.55; cursor: not-allowed; }
-  .dzy-foot { margin-top: 8px; display: flex; align-items: center; justify-content: space-between;
-    flex-wrap: wrap; gap: 6px 10px; }
-  .dzy-status { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 11px;
-    line-height: 1; color: var(--label); white-space: nowrap; }
-  .dzy-status .dzy-text { display: block; overflow: hidden; text-overflow: ellipsis;
-    transform: translateY(-0.5px); }
+  .dzy-bottom { margin-top: 11px; display: flex; align-items: center; justify-content: space-between;
+    gap: 10px; }
+  .dzy-bottom .cloud-fold { margin-top: 0; }
   .dzy-dot { box-sizing: border-box; width: 6px; height: 6px; border-radius: 12px;
     background: var(--owned); flex: 0 0 6px; transform: translateY(-0.5px); }
   .dzy-dot.off { background: #BDBDBD; }
-  .dzy-link { flex: 0 0 auto; font-size: 11px; line-height: 16px; color: #6B6B6B; cursor: pointer; }
+  .dzy-link { flex: 0 0 auto; font-size: 11px; line-height: 16px; color: #6B6B6B; cursor: pointer;
+    text-decoration: none; }
   .dzy-link:hover { color: var(--solid); }
 
   /* —— 导入后多抓鱼检索失败提醒（底部居中胶囊） —— */
@@ -612,14 +612,13 @@
       <div class="add-head">
         <div>
           <h2>云同步</h2>
-          <p>多设备共享同一份书库 · 快照存于 book-catalog 仓库</p>
         </div>
         <button class="close-btn" id="btnCloseCloud" title="关闭">×</button>
       </div>
 
       <div class="cloud-sec">
         <div class="cloud-sec-head">
-          <span class="cloud-sec-title">云端书库</span>
+          <span class="cloud-sec-title">云端书库口令</span>
           <span class="cloud-badge off" id="badgeToken">未配置</span>
         </div>
         <p class="cloud-hint">一个口令即可 · 不需要 GitHub Token</p>
@@ -634,7 +633,7 @@
 
       <div class="cloud-sec">
         <div class="cloud-sec-head">
-          <span class="cloud-sec-title">豆瓣云端服务<span class="opt">可选覆盖</span></span>
+          <span class="cloud-sec-title">豆瓣云端服务</span>
           <span class="cloud-badge" id="badgeDouban">内置云端</span>
         </div>
         <input class="cloud-input" id="cloudDoubanUrl" type="url" placeholder="https://douban.sunyh.ac.cn（内置）" autocomplete="off">
@@ -650,15 +649,14 @@
           <span class="cloud-sec-title">多抓鱼云端服务</span>
           <span class="cloud-badge off" id="badgeDzy">未启用</span>
         </div>
-        <div class="dzy-input-row">
-          <span class="dzy-helper-state" id="dzyHelperState">未检测到多抓鱼扩展</span>
+        <div class="dzy-row">
+          <span class="dzy-status"><span class="dzy-dot off" id="dzyDot"></span><span class="dzy-text" id="dzyStatusText">未检测到多抓鱼扩展</span></span>
           <button class="btn-dzy" id="btnDzyCheck" type="button">重新检测</button>
         </div>
-        <div class="dzy-foot">
-          <span class="dzy-status"><span class="dzy-dot off" id="dzyDot"></span><span class="dzy-text" id="dzyStatusText">未检测到多抓鱼扩展</span></span>
+        <div class="dzy-bottom">
           <a class="dzy-link" id="btnDzyLogin" href="https://www.duozhuayu.com/" target="_blank" rel="noopener">打开多抓鱼登录页 ↗</a>
+          <span class="cloud-fold dzy-fold" id="dzyFold">▸ 多抓鱼云端服务 · 说明</span>
         </div>
-        <p class="cloud-fold" id="dzyFold">▸ 多抓鱼云端服务 · 说明</p>
         <div class="cloud-steps" id="dzySteps" hidden>
           <span id="dzyHint">导入图书后自动查询“稀缺绝版”标签，由当前浏览器中的 Edge 扩展完成；请启用扩展并在本浏览器登录多抓鱼</span>
         </div>
@@ -669,7 +667,7 @@
         <button class="btn-cloud-main" id="btnCloudUp">立即同步</button>
         <button class="btn-cloud-sub" id="btnCloudDown">从云端恢复</button>
       </div>
-      <p class="cloud-note" id="cloudNote">改动会自动同步 · 口令只存本机浏览器</p>
+      <p class="cloud-note" id="cloudNote" hidden></p>
     </div>
   </div>
 
@@ -1659,7 +1657,12 @@
         return (c && c.key) ? c : null;
       } catch (e) { return null; }
     }
-    function setCloudNote(s) { var el = document.getElementById("cloudNote"); if (el) el.textContent = s; }
+    function setCloudNote(s) {
+      var el = document.getElementById("cloudNote");
+      if (!el) return;
+      el.textContent = s || "";
+      el.hidden = !s;
+    }
     function setSyncState(s) { var el = document.getElementById("cloudState"); if (el) el.textContent = s; }
     function updateCloudState() { setSyncState(cloudCfg() ? "已连接云端" : "未配置口令"); }
     /* 云端豆瓣代理地址：没存过就用内置默认（CLOUD_SVC）。存过则优先用存的 ——
@@ -1689,7 +1692,7 @@
       document.getElementById("dzySteps").hidden = true;
       document.getElementById("dzyFold").textContent = "▸ 多抓鱼云端服务 · 说明";
       updateCloudBadges();
-      setCloudNote("改动会自动同步 · 口令只存本机浏览器");
+      setCloudNote("");
       refreshDzyBridgeUI();
       document.getElementById("cloudOverlay").hidden = false;
     }
@@ -1721,10 +1724,10 @@
       refreshDzyBridgeUI();
     }
 
-    /* ---------- 多抓鱼绝版查询（Tampermonkey 油猴脚本桥接） ----------
-       油猴脚本在平台页设置 data-dzy-helper="1" 并发 dzy-ready；
+    /* ---------- 多抓鱼云端服务（Edge 扩展桥接） ----------
+       扩展在平台页设置 data-dzy-helper="1" 并发 dzy-ready；
        导入成功后页面 postMessage {source:"booklib",type:"dzy-lookup",id,isbn,bookId}，
-       脚本在后台多抓鱼标签页查询后回传 {source:"booklib-helper",type:"dzy-result",id,bookId,status}。
+       扩展通过隐藏 iframe 查询后回传 {source:"booklib-helper",type:"dzy-result",id,bookId,status}。
        页面只回填 outOfPrint（true/false），不阻塞入库；登录失效或失败弹「多抓鱼检索失败 / 去刷新」。 */
     var dzyHelperReady = false;
     var dzyAuthExpired = false;
@@ -1741,29 +1744,22 @@
       var el = document.getElementById("dzyHint");
       if (el) el.textContent = text;
     }
-    function dzySetHelperState(text) {
-      var el = document.getElementById("dzyHelperState");
-      if (el) { el.textContent = text; el.title = text; }
-    }
     function refreshDzyBridgeUI() {
       var ready = dzyHelperReady || document.documentElement.getAttribute("data-dzy-helper") === "1";
       var btn = document.getElementById("btnDzyCheck");
       if (btn) btn.disabled = false;
       if (!ready) {
         dzySetHint("请先在 Edge 扩展中启用《图书管理平台 · 多抓鱼绝版助手》，并在本浏览器登录多抓鱼");
-        dzySetHelperState("未检测到多抓鱼扩展");
         dzySetStatus("未启用", true, false, "未检测到多抓鱼扩展");
         return;
       }
       if (dzyAuthExpired) {
         dzySetHint("多抓鱼登录已失效，导入后的绝版查询已暂停；请打开多抓鱼登录页重新登录后再导入");
-        dzySetHelperState("扩展已连接 · 多抓鱼登录已失效");
         dzySetStatus("需刷新", true, false, "多抓鱼登录已失效");
         return;
       }
       dzySetHint("导入图书后自动查询“稀缺绝版”标签，由当前浏览器中的 Edge 扩展完成");
-      dzySetHelperState("扩展已连接 · 浏览器内查询正常");
-      dzySetStatus("已启用", false, true, "多抓鱼云端服务已启用");
+      dzySetStatus("已启用", false, true, "扩展已连接");
     }
     function checkDzyHelper() {
       dzyHelperReady = document.documentElement.getAttribute("data-dzy-helper") === "1";
