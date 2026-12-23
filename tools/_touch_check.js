@@ -388,7 +388,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   await reset();
 
   /* ---------- 场景 I：添加图书弹层不超出手机视口（2026-12-21 用户报卡片太大） ---------- */
-  console.log('\n[8/9] 场景 I：添加图书弹层适配手机宽度');
+  console.log('\n[8/10] 场景 I：添加图书弹层适配手机宽度');
   for (const vp of [{ w: 390, h: 844 }, { w: 320, h: 568 }]) {
     await useMobile(vp.w, vp.h);
     await page.evaluate(() => { document.getElementById('btnAdd').click(); });
@@ -427,8 +427,82 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     JSON.stringify(focusInfo));
   await reset();
 
+  /* ---------- 场景 J：云服务 / 导入 / 编辑三个新面板移动端适配（2026-12-23） ---------- */
+  console.log('\n[9/10] 场景 J：云服务、导入与编辑面板移动端适配');
+  for (const vp of [{ w: 390, h: 844 }, { w: 320, h: 568 }]) {
+    const tag = vp.w === 390 ? 'J1' : 'J2';
+    await useMobile(vp.w, vp.h);
+    await page.evaluate(() => { document.getElementById('btnCloud').click(); });
+    await sleep(250);
+    const cloudBox = await page.evaluate(() => {
+      const p = document.querySelector('.cloud-panel');
+      const r = p.getBoundingClientRect();
+      const fold = document.getElementById('dzyFold');
+      const fr = fold.getBoundingClientRect();
+      const input = document.getElementById('cloudKey').getBoundingClientRect();
+      const main = document.getElementById('btnCloudUp').getBoundingClientRect();
+      return { left: r.left, right: r.right, top: r.top, bottom: r.bottom,
+        iw: innerWidth, ih: innerHeight, sw: p.scrollWidth, cw: p.clientWidth,
+        padL: parseFloat(getComputedStyle(p).paddingLeft), inputH: input.height, mainH: main.height,
+        foldH: fr.height, lh: parseFloat(getComputedStyle(fold).lineHeight) };
+    });
+    ok(tag + 'a ' + vp.w + 'px 云同步面板贴合视口、说明不折行、输入与主按钮 40px',
+      cloudBox.left >= 0 && cloudBox.right <= cloudBox.iw + 0.5 &&
+      cloudBox.top >= 0 && cloudBox.bottom <= cloudBox.ih + 0.5 &&
+      cloudBox.sw <= cloudBox.cw + 1 && cloudBox.padL === 16 &&
+      cloudBox.inputH === 40 && cloudBox.mainH === 40 && cloudBox.foldH <= cloudBox.lh + 10,
+      JSON.stringify(cloudBox));
+    await reset();
+
+    await page.evaluate(() => { document.getElementById('btnAdd').click(); });
+    await sleep(250);
+    const addBox = await page.evaluate(() => {
+      const p = document.querySelector('.add-panel');
+      const pr = p.getBoundingClientRect();
+      const inp = document.getElementById('mTitle').getBoundingClientRect();
+      const price = document.querySelector('.form-grid .price-box').getBoundingClientRect();
+      const btn = document.getElementById('btnManualAdd').getBoundingClientRect();
+      return { sw: p.scrollWidth, cw: p.clientWidth, contentL: pr.left + 16, contentR: pr.right - 16,
+        inpH: inp.height, priceH: price.height, btnH: btn.height,
+        btnL: btn.left, btnR: btn.right, inpL: inp.left, inpR: inp.right };
+    });
+    ok(tag + 'b ' + vp.w + 'px 导入面板输入/价格框/提交按钮 40px，加书按钮通栏且无横向溢出',
+      addBox.sw <= addBox.cw + 1 && addBox.inpH === 40 && addBox.priceH === 40 && addBox.btnH === 40 &&
+      Math.abs(addBox.btnL - addBox.contentL) < 0.6 && Math.abs(addBox.btnR - addBox.contentR) < 0.6 &&
+      Math.abs(addBox.inpR - addBox.contentR) < 0.6,
+      JSON.stringify(addBox));
+    await reset();
+
+    await page.evaluate(() => { document.querySelector('.card .cover').click(); });
+    await sleep(250);
+    await page.evaluate(() => { document.getElementById('dEdit').click(); });
+    await sleep(250);
+    const editBox = await page.evaluate(() => {
+      const p = document.getElementById('detailPanel');
+      const pr = p.getBoundingClientRect();
+      const empty = document.querySelector('.d-form .m-row-empty');
+      const inp = document.getElementById('edTitle').getBoundingClientRect();
+      const price = document.querySelector('.d-form .price-box').getBoundingClientRect();
+      const acts = document.querySelector('.d-edit-acts');
+      const ar = acts.getBoundingClientRect();
+      const save = document.getElementById('dEditSave').getBoundingClientRect();
+      return { sw: p.scrollWidth, cw: p.clientWidth, emptyDisp: getComputedStyle(empty).display,
+        inpH: inp.height, priceH: price.height, saveH: save.height,
+        pos: getComputedStyle(acts).position, actsTop: ar.top, actsBottom: ar.bottom,
+        panelTop: pr.top, panelBottom: pr.bottom };
+    });
+    ok(tag + 'c ' + vp.w + 'px 编辑面板隐藏空占位、输入框 36px、保存栏吸底且无横向溢出',
+      editBox.sw <= editBox.cw + 1 && editBox.emptyDisp === 'none' &&
+      editBox.inpH === 36 && editBox.priceH === 36 && editBox.saveH === 36 &&
+      editBox.pos === 'sticky' && editBox.actsBottom <= editBox.panelBottom + 0.5 &&
+      editBox.actsTop >= editBox.panelTop - 0.5,
+      JSON.stringify(editBox));
+    await reset();
+  }
+  await useMobile(390, 844);
+
   /* ---------- 场景 F：桌面档不受影响 ---------- */
-  console.log('\n[9/9] 场景 F：桌面档不受影响');
+  console.log('\n[10/10] 场景 F：桌面档不受影响');
   await page.setViewport({ width: 1440, height: 900, isMobile: false, hasTouch: false });
   await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
   await sleep(500);
