@@ -289,7 +289,6 @@
   .d-buy-btn:hover:not(.disabled) { border-color: #C4C4C4; }
   .d-buy-btn.disabled { opacity: 0.45; pointer-events: none; }
   .d-buy-logo { width: 18px; height: 18px; object-fit: contain; display: block; border-radius: 4px; }
-  .d-buy-logo.round { border-radius: 50%; }
   .d-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
   .d-head h2 { flex: 1; min-width: 0; }
   .d-acts { display: flex; gap: 14px; flex: 0 0 auto; }
@@ -2392,9 +2391,9 @@
       var buyHTML = '';
       if (b.doubanUrl) {
         buyHTML += '<a class="d-buy-btn" id="dDoubanLink" href="' + esc(b.doubanUrl) +
-          '" target="_blank" rel="noopener" title="在豆瓣查看">去<img class="d-buy-logo round" src="douban-round-logo.png" alt="">查看</a>';
+          '" target="_blank" rel="noopener" title="在豆瓣查看">去<img class="d-buy-logo" src="douban-round-logo.png" alt="">查看</a>';
       } else {
-        buyHTML += '<span class="d-buy-btn disabled" id="dDoubanLink" aria-disabled="true" title="暂无豆瓣页面">去<img class="d-buy-logo round" src="douban-round-logo.png" alt="">查看</span>';
+        buyHTML += '<span class="d-buy-btn disabled" id="dDoubanLink" aria-disabled="true" title="暂无豆瓣页面">去<img class="d-buy-logo" src="douban-round-logo.png" alt="">查看</span>';
       }
       if (isbn) {
         buyHTML += '<a class="d-buy-btn" id="dDzyBuy" href="https://www.duozhuayu.com/search/book/' +
