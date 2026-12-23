@@ -28,13 +28,14 @@
  *
  * 零第三方依赖：http.server + urllib（复用 _douban_fetch 的抓取逻辑）。
  * ============================================================ """
-import base64, json, re, sys, time, urllib.parse
+import base64, json, re, sys, time, urllib.parse, urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-from _douban_fetch import (CACHE, PARSE_VERSION, ROOT, fetch_image, load_cover_urls,
+from _douban_fetch import (CACHE, COOKIE_FILE, PARSE_VERSION, ROOT, fetch_image, load_cover_urls,
                            parse_subject, search_subjects)
 
 PORT = int(sys.argv[1]) if len(sys.argv) > 1 else 8765
+WORKER = "https://douban.sunyh.ac.cn"
 
 FETCH_TTL = 24 * 3600      # 条目详情缓存 24h
 SEARCH_TTL = 600           # 搜索结果内存缓存 10 分钟
@@ -64,6 +65,13 @@ def sweep_cache():
         except OSError:
             pass
     return n
+
+
+def worker_json(path):
+    """云端 Worker 匿名兜底（图书导入登录态被豆瓣安全验证拦截、或本地限流时用）。"""
+    req = urllib.request.Request(WORKER + path, headers={"User-Agent": "book-catalog-local-proxy"})
+    with urllib.request.urlopen(req, timeout=25) as r:
+        return json.loads(r.read().decode("utf-8", "ignore"))
 
 
 def fetch_cached(sid):
@@ -148,7 +156,7 @@ class Handler(BaseHTTPRequestHandler):
     # ---- 工具 ----
     def _cors(self):
         self.send_header("Access-Control-Allow-Origin", "*")
-        self.send_header("Access-Control-Allow-Methods", "GET, OPTIONS")
+        self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
         self.send_header("Access-Control-Allow-Headers", "Content-Type")
 
     def _send(self, obj, code=200):
@@ -172,11 +180,17 @@ class Handler(BaseHTTPRequestHandler):
             qs = urllib.parse.parse_qs(parsed.query)
             p = parsed.path
             if p == "/health":
-                self._send({"ok": True, "service": "douban-proxy"})
+                auth = False
+                try:
+                    auth = bool(COOKIE_FILE.read_text(encoding="utf-8").strip())
+                except OSError:
+                    pass
+                self._send({"ok": True, "service": "douban-proxy", "auth": auth})
             elif p == "/search":
                 q = (qs.get("q") or [""])[0].strip()
                 if not q:
                     return self._send({"error": "missing q"}, 400)
+                payload, err = None, None
                 try:
                     data, limited, reason = search_cached(q)
                     payload = {"candidates": data}
@@ -185,9 +199,21 @@ class Handler(BaseHTTPRequestHandler):
                     if limited:
                         payload["limited"] = True
                         payload["reason"] = reason
-                    self._send(payload)
                 except Exception as e:
-                    self._send({"error": "search failed: %s" % e}, 502)
+                    err = e
+                # 本机登录态触发豆瓣安全验证/限流时，透明回退云端 Worker 匿名搜索
+                if payload is None or payload.get("limited") or not payload.get("candidates"):
+                    try:
+                        w = worker_json("/search?q=" + urllib.parse.quote(q))
+                        if isinstance(w, dict) and isinstance(w.get("candidates"), list):
+                            if w["candidates"] or payload is None or payload.get("limited"):
+                                payload = w
+                    except Exception:
+                        pass
+                if payload is None:
+                    self._send({"error": "search failed: %s" % err}, 502)
+                else:
+                    self._send(payload)
             elif p == "/fetch":
                 sid = (qs.get("id") or [""])[0].strip()
                 if not sid:
@@ -195,6 +221,13 @@ class Handler(BaseHTTPRequestHandler):
                 try:
                     self._send(fetch_cached(sid))
                 except Exception as e:
+                    # 本机登录态被豆瓣安全验证/限流拦住时，回退云端 Worker 匿名抓取
+                    try:
+                        w = worker_json("/fetch?id=" + urllib.parse.quote(sid))
+                        if isinstance(w, dict) and not w.get("error"):
+                            return self._send(w)
+                    except Exception:
+                        pass
                     self._send({"error": "fetch failed: %s" % e}, 502)
             elif p == "/cover":
                 sid = (qs.get("id") or [""])[0].strip()
@@ -233,8 +266,37 @@ class Handler(BaseHTTPRequestHandler):
         except Exception as e:
             self._send({"error": "internal: %s" % e}, 500)
 
+    def do_POST(self):
+        """接收 Edge 扩展从当前登录态同步的豆瓣 Cookie，仅用于图书导入。
+        只写本机 .douban_cookie（已 gitignore），不回传、不进日志、不进云端。"""
+        try:
+            parsed = urllib.parse.urlparse(self.path)
+            if parsed.path != "/douban_auth":
+                return self._send({"error": "not found"}, 404)
+            n = int(self.headers.get("Content-Length") or "0")
+            raw = self.rfile.read(min(n, 65536))
+            data = json.loads(raw.decode("utf-8")) if raw else {}
+            cookie = str(data.get("cookie") or "").strip()
+            if not cookie or "\n" in cookie or "\r" in cookie:
+                return self._send({"error": "bad cookie"}, 400)
+            COOKIE_FILE.write_text(cookie, encoding="utf-8")
+            try:
+                COOKIE_FILE.chmod(0o600)
+            except OSError:
+                pass
+            count = cookie.count(";") + 1
+            self._send({"ok": True, "count": count})
+        except Exception as e:
+            self._send({"error": "auth failed: %s" % e}, 400)
+
     def log_message(self, fmt, *args):
-        sys.stderr.write("[douban-proxy] " + fmt % args + "\n")
+        # 不打印请求体，同时避免任何带 Cookie 的调试信息落控制台；
+        # pythonw 无 stderr（为 None），直接 write 会让请求空响应，必须先判空。
+        if sys.stderr:
+            try:
+                sys.stderr.write("[douban-proxy] " + fmt % args + "\n")
+            except Exception:
+                pass
 
 
 if __name__ == "__main__":
