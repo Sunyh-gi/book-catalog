@@ -23,19 +23,21 @@ from concurrent.futures import ThreadPoolExecutor
 
 UA = {
     "User-Agent": ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
-                   "(KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36"),
-    "Accept-Language": "zh-CN,zh;q=0.9",
+                   "(KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36 Edg/159.0.0.0"),
+    "Accept-Language": "zh-CN,zh;q=0.9,en;q=0.8,en-GB;q=0.7,en-US;q=0.6",
 }
 ROOT = pathlib.Path(__file__).resolve().parent.parent   # 工具在 tools/，项目根在上一层
 BOOKS_JS = ROOT / "data" / "books.js"
 CACHE = ROOT / "_douban_cache"
+COOKIE_FILE = ROOT / ".douban_cookie"   # 仅图书导入用登录态；由 Edge 扩展同步到本机，绝不进仓库/云端
 LABELS = ["作者", "译者", "编者", "出版社", "出品方", "副标题", "原作名",
-          "出版年", "页数", "定价", "装帧", "丛书", "ISBN", "统一书号"]
+          "出版年", "出版时间", "页数", "定价", "装帧", "丛书", "ISBN", "统一书号"]
 # 详情解析的「结构版本」。改了 parse_subject 的解析口径就 +1：
 # _douban_cache/<id>.json 有 24h TTL，旧文件里 subtitle 是按老口径解析的（恒为 None），
 # 不主动失效的话，改完代码 24h 内读到的还是旧结果，看起来像「修了没用」。
 # v2→v3：parse_subject 新增 rating（豆瓣评分；取不到/暂无评分返回 None）。
-PARSE_VERSION = 3
+# v3→v4：登录态条目页的出版年月标签为「出版时间」，兼容两标签。
+PARSE_VERSION = 4
 
 
 # ---------------- 反爬验证（sec.douban.com 的 PoW 页） ----------------
@@ -54,8 +56,11 @@ SEC_DIFFICULTY = 4
 
 
 def is_sec_page(text):
-    """是否是 sec.douban.com 的「点我继续浏览」验证页。"""
-    return "点我继续浏览" in text or ('name="cha"' in text and 'id="sec"' in text)
+    """是否是 sec.douban.com 的「点我继续浏览」验证页，或「禁止访问·豆瓣安全验证」页。"""
+    return ("点我继续浏览" in text
+            or ('name="cha"' in text and 'id="sec"' in text)
+            or ("禁止访问" in text and "豆瓣安全验证" in text)
+            or "证明你是人类" in text)
 
 
 def solve_sec(cha, difficulty=SEC_DIFFICULTY):
@@ -81,25 +86,49 @@ def pass_sec_challenge(text, base_url):
     body = urllib.parse.urlencode(fields).encode()
     # 并行搜索时两个线程可能同时撞上验证页，串行化避免重复解/互相覆盖 cookie
     with _SEC_LOCK:
-        req = urllib.request.Request(action, data=body, headers=dict(
-            UA, **{"Content-Type": "application/x-www-form-urlencoded", "Referer": base_url}))
+        req = urllib.request.Request(action, data=body, headers=_headers({
+            "Content-Type": "application/x-www-form-urlencoded",
+            "Referer": base_url,
+        }))
         with _OPENER.open(req, timeout=20) as r:
             r.read()
     return True
+
+
+def _read_cookie():
+    """读取 Edge 扩展同步到本机的豆瓣 Cookie；不存在或为空则按匿名请求。"""
+    try:
+        return COOKIE_FILE.read_text(encoding="utf-8").strip()
+    except OSError:
+        return ""
+
+
+def _headers(extra=None):
+    h = dict(UA)
+    cookie = _read_cookie()
+    if cookie:
+        h["Cookie"] = cookie
+    if extra:
+        h.update(extra)
+    return h
 
 
 def http_get(url, tries=2):
     last = None
     for i in range(tries):
         try:
-            with _OPENER.open(urllib.request.Request(url, headers=UA), timeout=15) as r:
+            with _OPENER.open(urllib.request.Request(url, headers=_headers()), timeout=15) as r:
                 text = r.read().decode("utf-8", "ignore")
                 final = r.url
             if "有异常请求" in text:
                 raise RuntimeError("豆瓣反爬拦截（异常请求页）")
-            if is_sec_page(text) and pass_sec_challenge(text, final):
-                with _OPENER.open(urllib.request.Request(url, headers=UA), timeout=15) as r2:
+            if is_sec_page(text):
+                if not pass_sec_challenge(text, final):
+                    raise RuntimeError("豆瓣安全验证（需在浏览器完成人机验证）")
+                with _OPENER.open(urllib.request.Request(url, headers=_headers()), timeout=15) as r2:
                     text = r2.read().decode("utf-8", "ignore")
+                if is_sec_page(text):
+                    raise RuntimeError("豆瓣安全验证未通过")
             return text
         except Exception as e:
             last = e
@@ -201,7 +230,7 @@ def parse_subject(sid):
     f = parse_info(m.group(1)) if m else {}
 
     cov = re.search(r'<img src="(https://img\d\.doubanio\.com/view/subject/[^"]+)"', html)
-    pub = f.get("出版年", "")
+    pub = f.get("出版年") or f.get("出版时间", "")
     mm = re.match(r"(\d{4})-(\d{1,2})", pub)
     pub_date = ("%s-%02d" % (mm.group(1), int(mm.group(2)))) if mm else (pub or None)
     pages_m = re.match(r"(\d+)", f.get("页数", ""))
@@ -412,8 +441,9 @@ def search_subjects(q, limit=15, status=None):
                 add(f.result())
             except DoubanRateLimited as e:
                 limited, reason = True, str(e)
-            except Exception:
-                pass
+            except Exception as e:
+                if "安全验证" in str(e):
+                    limited, reason = True, str(e)
     if not out:
         try:
             html = http_get("https://www.douban.com/search?cat=1001&q=" + urllib.parse.quote(q))
