@@ -42,7 +42,7 @@ const FIXTURE = {
   status: {},
   added: TITLES.map(function (t, i) {
     return {
-      id: 'b-' + (2001 + i), title: t, subtitle: '', author: '[美] 作者' + (i + 1), translator: '',
+      id: 'b-' + (2001 + i), title: t, subtitle: i === 0 ? '副标题测试' : '', author: '[美] 作者' + (i + 1), translator: '',
       publisher: '南海出版公司', year: 2020, pubDate: '2020-' + String(12 - i).padStart(2, '0'),
       pages: 300, binding: '平装', isbn: '', cat1: CATS[i % 4][0], cat2: CATS[i % 4][1], series: '',
       status: i % 3 === 0 ? 'pending' : 'owned', addedAt: '2026-09-21', doubanUrl: '', cover: ''
@@ -475,6 +475,42 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 
     await page.evaluate(() => { document.querySelector('.card .cover').click(); });
     await sleep(250);
+    const detailBox = await page.evaluate(() => {
+      const p = document.getElementById('detailPanel');
+      const pr = p.getBoundingClientRect();
+      const info = p.querySelector('.d-info');
+      const ir = info.getBoundingClientRect();
+      const cover = p.querySelector('.d-cover').getBoundingClientRect();
+      const h2 = p.querySelector('.d-info h2').getBoundingClientRect();
+      const sub = p.querySelector('.d-sub');
+      const sr = sub ? sub.getBoundingClientRect() : null;
+      const acts = p.querySelector('.d-acts');
+      const ar = acts.getBoundingClientRect();
+      const line = p.querySelector('.d-hairline').getBoundingClientRect();
+      const meta = p.querySelector('.d-meta').getBoundingClientRect();
+      const mid = r => r.left + r.width / 2;
+      const btnTops = Array.from(acts.querySelectorAll('.d-linkish')).map(b => Math.round(b.getBoundingClientRect().top));
+      return {
+        panelCx: mid(pr), coverCx: mid(cover), h2Cx: mid(h2), subCx: sr ? mid(sr) : 999,
+        actsCx: mid(ar), hasSub: !!sr && sub.textContent.trim().length > 0,
+        orderOk: cover.bottom <= h2.top + 0.5 && !!sr && h2.bottom <= sr.top + 0.5 &&
+          sr.bottom <= ar.top + 0.5 && ar.bottom <= line.top + 0.5,
+        btnTops, btnCount: btnTops.length,
+        lineW: line.width, infoW: ir.width, lineR: line.right, metaW: meta.width,
+        contentR: pr.right - 16, sw: p.scrollWidth, cw: p.clientWidth,
+      };
+    });
+    ok(tag + 'd ' + vp.w + 'px 详情卡封面居上居中，标题/副标题两行居中，上传/编辑/删除同行居中，分隔线铺到内容右端',
+      Math.abs(detailBox.coverCx - detailBox.panelCx) < 0.6 &&
+      Math.abs(detailBox.h2Cx - detailBox.panelCx) < 0.6 &&
+      Math.abs(detailBox.subCx - detailBox.panelCx) < 0.6 &&
+      Math.abs(detailBox.actsCx - detailBox.panelCx) < 0.6 &&
+      detailBox.hasSub && detailBox.orderOk && detailBox.btnCount === 3 &&
+      detailBox.btnTops.every(t => Math.abs(t - detailBox.btnTops[0]) <= 1) &&
+      Math.abs(detailBox.lineW - detailBox.infoW) < 0.6 &&
+      Math.abs(detailBox.lineR - detailBox.contentR) < 0.6 &&
+      Math.abs(detailBox.metaW - detailBox.infoW) < 0.6 && detailBox.sw <= detailBox.cw + 1,
+      JSON.stringify(detailBox));
     await page.evaluate(() => { document.getElementById('dEdit').click(); });
     await sleep(250);
     const editBox = await page.evaluate(() => {
