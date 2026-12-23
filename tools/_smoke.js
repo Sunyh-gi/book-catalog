@@ -395,6 +395,10 @@ async function pickCat(page, c1, c2) {
     mSubPh: document.getElementById('mSubtitle').getAttribute('placeholder'),
     mPubPh: document.getElementById('mPublisher').getAttribute('placeholder'),
     mYearPh: document.getElementById('mYear').getAttribute('placeholder'),
+    mPricePh: document.getElementById('mPrice').getAttribute('placeholder'),
+    mPurchasePh: document.getElementById('mPurchasePrice').getAttribute('placeholder'),
+    priceBoxes: document.querySelectorAll('#addOverlay .form-grid .price-box').length,
+    priceYen: [...document.querySelectorAll('#addOverlay .form-grid .price-yen')].map(x => x.textContent.trim()).join(','),
     gridCols: getComputedStyle(document.querySelector('#addOverlay .form-grid')).gridTemplateColumns,
     c1w: document.getElementById('mTitle').getBoundingClientRect().width,
     c2w: document.getElementById('mSubtitle').getBoundingClientRect().width,
@@ -410,6 +414,10 @@ async function pickCat(page, c1, c2) {
   ok('D1b2 标题/副标题/出版社/出版年月输入框占位正确',
     addCat0.mTitlePh === '标题（必填）' && addCat0.mSubPh === '副标题（可留空）' &&
     addCat0.mPubPh === '出版社（可留空）' && addCat0.mYearPh === '出版年月，如 2021-01',
+    JSON.stringify(addCat0));
+  ok('D1b2b 手动录入含定价/购入价两个 ￥ 输入框',
+    addCat0.priceBoxes === 2 && addCat0.priceYen === '￥,￥' &&
+    addCat0.mPricePh === '定价（可留空）' && addCat0.mPurchasePh === '购入价（可留空）',
     JSON.stringify(addCat0));
   const cols0 = (addCat0.gridCols || '').split(' ').map(parseFloat);
   ok('D1b3 手动录入表单两列等宽（1fr 1fr）',
@@ -449,11 +457,14 @@ async function pickCat(page, c1, c2) {
   await page.type('#mPublisher', '测试出版社', { delay: 5 });
   await page.type('#mYear', '2020-05', { delay: 5 });
   await page.type('#mIsbn', '978-7-5442-5399-4', { delay: 5 });
+  await page.type('#mPrice', '68.5', { delay: 5 });
+  await page.type('#mPurchasePrice', '32', { delay: 5 });
   await page.click('#btnManualAdd'); await sleep(300);
   const newBookYM = await page.evaluate(() => {
     const s = JSON.parse(localStorage.getItem('booklib.v1') || '{}');
     const b = (s.added || []).find(x => x.title === '测试新书');
-    return b ? { year: b.year, pubDate: b.pubDate, subtitle: b.subtitle, publisher: b.publisher, isbn: b.isbn } : null;
+    return b ? { year: b.year, pubDate: b.pubDate, subtitle: b.subtitle, publisher: b.publisher,
+      isbn: b.isbn, price: b.price, purchasePrice: b.purchasePrice } : null;
   });
   ok('D2b 手动录入出版年月 2020-05 → 拆分写入 year=2020 / pubDate=2020-05',
     !!newBookYM && newBookYM.year === 2020 && newBookYM.pubDate === '2020-05', JSON.stringify(newBookYM));
@@ -462,6 +473,8 @@ async function pickCat(page, c1, c2) {
     JSON.stringify(newBookYM));
   ok('D2d 手动录入 ISBN 带连字符自动清洗为纯数字',
     !!newBookYM && newBookYM.isbn === '9787544253994', JSON.stringify(newBookYM));
+  ok('D2e 手动录入定价/购入价保存并归一为两位小数',
+    !!newBookYM && newBookYM.price === '68.50' && newBookYM.purchasePrice === '32.00', JSON.stringify(newBookYM));
   ok('D3 录入后跳到全部视图', (await page.$eval('#pageTitle', n => n.textContent.trim())) === '全部藏书');
   ok('D4 新书出现在网格（全部 11 册）', (await page.$$eval('.grid .card', els => els.length)) === 11);
   await goto_('all', ''); await sleep(200);
@@ -488,11 +501,15 @@ async function pickCat(page, c1, c2) {
         cls: el.className, logo: (el.querySelector('img') || {}).getAttribute ? el.querySelector('img').getAttribute('src') : '' } : null;
     };
     const cover = document.querySelector('#detailPanel .d-cover');
+    const logos = [...document.querySelectorAll('#detailPanel .d-buy-logo')].map(el => {
+      const r = el.getBoundingClientRect();
+      return Math.round(r.width) + 'x' + Math.round(r.height);
+    });
     return { coverTag: cover ? cover.tagName : '', coverHref: cover ? cover.getAttribute('href') : null,
-      d: btn('dDoubanLink'), z: btn('dDzyBuy'), k: btn('dKongfzBuy') };
+      logos: logos.join(','), d: btn('dDoubanLink'), z: btn('dDzyBuy'), k: btn('dKongfzBuy') };
   });
-  ok('G4 详情封面不再跳豆瓣，改为“去豆瓣查看”按钮；多抓鱼/孔网按 ISBN 生成购买链接',
-    dLinks.coverTag === 'DIV' && !dLinks.coverHref &&
+  ok('G4 详情封面不再跳豆瓣，改为“去豆瓣查看”按钮；多抓鱼/孔网按 ISBN 生成购买链接，三个 logo 均 14×14',
+    dLinks.coverTag === 'DIV' && !dLinks.coverHref && dLinks.logos === '14x14,14x14,14x14' &&
     dLinks.d && dLinks.d.tag === 'A' && dLinks.d.href === 'https://book.douban.com/subject/6082808/' &&
     dLinks.d.target === '_blank' && dLinks.d.logo === 'douban-round-logo.png' &&
     dLinks.z && dLinks.z.href === 'https://www.duozhuayu.com/search/book/9787544253994' &&
@@ -555,8 +572,8 @@ async function pickCat(page, c1, c2) {
     const form = document.querySelector('#detailPanel .d-form');
     const fs = form ? getComputedStyle(form) : null;
     const yen = [...document.querySelectorAll('#detailPanel .price-yen')].map(x => x.textContent.trim());
-    const titleRow = (document.getElementById('edTitle') || {}).closest
-      ? document.getElementById('edTitle').closest('.m-row') : null;
+    const titleEl = document.getElementById('edTitle'), subEl = document.getElementById('edSubtitle');
+    const titleRow = titleEl ? titleEl.closest('.m-row') : null;
     return {
       hasForm: !!form,
       title: (document.getElementById('edTitle') || {}).value || '',
@@ -570,14 +587,17 @@ async function pickCat(page, c1, c2) {
       grid: fs ? fs.display : '',
       cols: fs ? fs.gridTemplateColumns.trim().split(/\s+/).length : 0,
       titleSpan2: !!(titleRow && titleRow.classList.contains('span2')),
+      titleW: titleEl ? titleEl.getBoundingClientRect().width : 0,
+      subW: subEl ? subEl.getBoundingClientRect().width : 0,
     };
   });
   ok('W2 进入编辑态：表单预填原有字段（含定价/购入价）',
     pre.hasForm && pre.title === '百年孤独' && pre.pub === '南海出版公司' &&
     pre.pages === '360' && pre.fields === 10 && pre.price === '59.00' && pre.purchase === '25.00',
     JSON.stringify(pre));
-  ok('W2b 编辑页无封面、全宽两列表单（书名独占整行），价格框默认显示 ￥',
-    pre.coverTag === '' && pre.grid === 'grid' && pre.cols === 2 && pre.titleSpan2 && pre.yen === '￥,￥',
+  ok('W2b 编辑页无封面、全宽两列表单，书名输入框与副标题等宽，价格框默认显示 ￥',
+    pre.coverTag === '' && pre.grid === 'grid' && pre.cols === 2 && !pre.titleSpan2 &&
+    Math.abs(pre.titleW - pre.subW) < 0.5 && pre.yen === '￥,￥',
     JSON.stringify(pre));
   ok('W3 编辑态图标/封面区已移除，避免误触跳转或占位', pre.coverTag === '', pre.coverTag);
 
@@ -1127,10 +1147,13 @@ async function pickCat(page, c1, c2) {
     y: document.getElementById('mYear').value,
     i: document.getElementById('mIsbn').value,
     s: document.getElementById('mSeries').value,
+    p: document.getElementById('mPrice').value,
+    pp: document.getElementById('mPurchasePrice').value,
   }));
-  ok('H4 表单自动填充（含标题/副标题/出版社/出版年月/丛书），ISBN 去连字符为纯数字', f.t === '百年孤独' && f.sub === '' &&
+  ok('H4 表单自动填充（含标题/副标题/出版社/出版年月/丛书/定价），ISBN 去连字符为纯数字', f.t === '百年孤独' && f.sub === '' &&
     f.a.indexOf('加西亚') > -1 && f.pub === '南海出版公司' &&
-    f.y === '2011-06' && f.i === '9787544253994' && f.s === '理想国译丛', JSON.stringify(f));
+    f.y === '2011-06' && f.i === '9787544253994' && f.s === '理想国译丛' &&
+    f.p === '68.00' && f.pp === '', JSON.stringify(f));
   await page2.click('#btnManualAdd'); await sleep(800);
   ok('H5 录入后跳全部视图', (await page2.$eval('#pageTitle', n => n.textContent.trim())) === '全部藏书');
   const gridH = await page2.$$eval('.grid .card', els => els.length);
