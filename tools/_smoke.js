@@ -1608,6 +1608,7 @@ async function pickCat(page, c1, c2) {
   const x1 = await page5.evaluate(() => {
     const btn = document.getElementById('btnDzyCheck');
     const sec = document.getElementById('dzySec');
+    const bottom = sec ? sec.querySelector('.dzy-bottom') : null;
     return {
       open: !document.getElementById('cloudOverlay').hidden,
       hasSec: !!sec,
@@ -1616,15 +1617,18 @@ async function pickCat(page, c1, c2) {
       dot: document.getElementById('dzyDot').className,
       text: document.getElementById('dzyStatusText').textContent,
       sectionText: sec ? sec.textContent : '',
+      bottomFirst: bottom ? bottom.firstElementChild.id : '',
+      bottomLast: bottom ? bottom.lastElementChild.id : '',
       btnText: btn ? btn.textContent : '',
       btnBg: btn ? getComputedStyle(btn).backgroundColor : '',
       btnBorder: btn ? getComputedStyle(btn).borderTopColor : '',
     };
   });
-  ok('X1 云同步弹层多抓鱼云端服务显示扩展已连接（B 方案单行状态、无 Cookie 输入框、重新检测按钮）',
+  ok('X1 云同步弹层多抓鱼云端服务显示扩展已连接（B 方案单行状态、说明在左登录在右、无 Cookie 输入框、重新检测按钮）',
     x1.open && x1.hasSec && !x1.hasCookieInput && x1.badge === '已启用' &&
     x1.dot.indexOf('off') === -1 && x1.text === '扩展已连接' &&
     x1.sectionText.indexOf('浏览器内查询正常') === -1 &&
+    x1.bottomFirst === 'dzyFold' && x1.bottomLast === 'btnDzyLogin' &&
     x1.btnText === '重新检测' &&
     x1.btnBg === 'rgb(255, 255, 255)' && x1.btnBorder === 'rgb(220, 220, 220)', JSON.stringify(x1));
   await page5.keyboard.press('Escape'); await sleep(200);
