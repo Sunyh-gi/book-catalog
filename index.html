@@ -480,8 +480,16 @@
     #addTitle { flex: 1 1 100%; }
     #addIsbn { width: auto; flex: 1 1 120px; }
     .form-grid { grid-template-columns: 1fr; }
-    .d-row { flex-direction: column; align-items: flex-start; gap: 18px; }
-    .d-cover { width: 160px; height: 227px; flex: 0 0 auto; }
+    .d-row { flex-direction: column; align-items: center; gap: 16px; }
+    .d-cover { width: 160px; height: 227px; flex: 0 0 auto; align-self: center; }
+    /* 移动端详情卡：封面居上，标题/副标题两行居中，操作行居中，分隔线铺到内容右端 */
+    .d-info { flex: 0 0 auto; width: 100%; display: flex; flex-direction: column; align-items: center; }
+    .d-info .d-head { display: contents; }
+    .d-info h2 { order: 1; text-align: center; }
+    .d-sub { order: 2; margin-top: 6px; text-align: center; }
+    .d-acts { order: 3; justify-content: center; gap: 20px; margin-top: 12px; }
+    .d-hairline { order: 4; width: 100%; align-self: stretch; margin: 14px 0 12px; }
+    .d-meta { order: 5; width: 100%; align-self: stretch; }
     .d-form { grid-template-columns: 1fr; }
 
     /* ===== 触屏交互层（2026-09-30）=====
