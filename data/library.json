@@ -3666,6 +3666,27 @@
       "addedAt": "2026-12-23",
       "doubanUrl": "https://book.douban.com/subject/30297216/",
       "cover": ""
+    },
+    {
+      "id": "b-1798004549085",
+      "title": "创造欧洲人",
+      "author": "[英] 奥兰多·费吉斯",
+      "translator": "王晨",
+      "subtitle": "现代性的诞生与欧洲文化的形塑",
+      "rating": "8.2",
+      "publisher": "北京日报出版社",
+      "year": 2023,
+      "pubDate": "2023-03",
+      "pages": 760,
+      "binding": "精装",
+      "isbn": "9787547742273",
+      "cat1": "社会科学",
+      "cat2": "历史学",
+      "series": "理想国译丛",
+      "status": "pending",
+      "addedAt": "2026-12-23",
+      "doubanUrl": "https://book.douban.com/subject/35783446/",
+      "cover": ""
     }
   ],
   "g": {
@@ -3894,7 +3915,8 @@
     "b-1797840978122": "covers/cloud/b-1797840978122.jpg",
     "b-1797945062918": "covers/cloud/b-1797945062918.jpg",
     "b-1797994426014": "covers/cloud/b-1797994426014.jpg",
-    "b-1798004202329": "covers/cloud/b-1798004202329.jpg"
+    "b-1798004202329": "covers/cloud/b-1798004202329.jpg",
+    "b-1798004549085": "covers/cloud/b-1798004549085.jpg"
   },
-  "savedAt": "2026-12-23T05:36:48.433Z"
+  "savedAt": "2026-12-23T05:42:34.587Z"
 }
