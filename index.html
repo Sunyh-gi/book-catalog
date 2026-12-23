@@ -1836,7 +1836,17 @@
     function fillEmptyFields(local, remote) {
       if (!remote) return false;
       var touched = false;
+      /* outOfPrint 是云端权威标记：云端显式写 true/false 时覆盖本机旧值（撤下绝版必须写 false，
+         不能删字段，否则本机旧的 true 会一直被「本机非空优先」保留）。 */
+      if (Object.prototype.hasOwnProperty.call(remote, "outOfPrint")) {
+        if (remote.outOfPrint === true) {
+          if (local.outOfPrint !== true) { local.outOfPrint = true; touched = true; }
+        } else if (local.outOfPrint !== undefined) {
+          delete local.outOfPrint; touched = true;
+        }
+      }
       FILLABLE.forEach(function (k) {
+        if (k === "outOfPrint") return;
         var lv = local[k], rv = remote[k];
         if ((lv === null || lv === undefined || lv === "") && rv !== null && rv !== undefined && rv !== "") {
           local[k] = rv;
