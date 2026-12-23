@@ -33,6 +33,7 @@ const FIXTURE = {
   added: [
     { id: "b-1001", title: "百年孤独", author: "[哥伦比亚] 加西亚·马尔克斯", translator: "范晔",
       publisher: "南海出版公司", year: 2011, pubDate: "2011-06", pages: 360, binding: "精装",
+      price: "59.00", purchasePrice: "25.00",
       isbn: "978-7-5442-5399-4", cat1: "社会科学", cat2: "文学", series: "理想国译丛", status: "owned",
       addedAt: "2026-09-21", doubanUrl: "https://book.douban.com/subject/6082808/", cover: "", outOfPrint: true },
     { id: "b-1002", title: "人类简史", subtitle: "从动物到上帝", author: "[以] 尤瓦尔·赫拉利", translator: "林俊宏",
@@ -475,11 +476,29 @@ async function pickCat(page, c1, c2) {
   ok('G2 详情含 出版年月/出版社/页数/装帧', dtext.indexOf('南海出版公司') > -1 &&
     dtext.indexOf('出版年月') > -1 && dtext.indexOf('2011-06') > -1 &&
     dtext.indexOf('360') > -1 && dtext.indexOf('精装') > -1);
+  ok('G2b 详情显示定价与购入价（带 ￥ 前缀）',
+    dtext.indexOf('定价') > -1 && dtext.indexOf('￥59.00') > -1 &&
+    dtext.indexOf('购入价') > -1 && dtext.indexOf('￥25.00') > -1);
   ok('K1 详情含丛书字段', dtext.indexOf('丛书') > -1 && dtext.indexOf('理想国译丛') > -1);
   ok('G3 评分块与按钮已移除', dtext.indexOf('豆瓣评分') === -1 && dtext.indexOf('访问豆瓣') === -1);
-  const coverHref = await page.$eval('#detailPanel .d-cover', n => n.getAttribute('href'));
-  ok('G4 点详情封面跳豆瓣（隐藏功能）', coverHref === 'https://book.douban.com/subject/6082808/' &&
-    (await page.$eval('#detailPanel .d-cover', n => n.getAttribute('target'))) === '_blank');
+  const dLinks = await page.evaluate(() => {
+    const btn = id => {
+      const el = document.getElementById(id);
+      return el ? { tag: el.tagName, href: el.getAttribute('href'), target: el.getAttribute('target'),
+        cls: el.className, logo: (el.querySelector('img') || {}).getAttribute ? el.querySelector('img').getAttribute('src') : '' } : null;
+    };
+    const cover = document.querySelector('#detailPanel .d-cover');
+    return { coverTag: cover ? cover.tagName : '', coverHref: cover ? cover.getAttribute('href') : null,
+      d: btn('dDoubanLink'), z: btn('dDzyBuy'), k: btn('dKongfzBuy') };
+  });
+  ok('G4 详情封面不再跳豆瓣，改为“去豆瓣查看”按钮；多抓鱼/孔网按 ISBN 生成购买链接',
+    dLinks.coverTag === 'DIV' && !dLinks.coverHref &&
+    dLinks.d && dLinks.d.tag === 'A' && dLinks.d.href === 'https://book.douban.com/subject/6082808/' &&
+    dLinks.d.target === '_blank' && dLinks.d.logo === 'douban-round-logo.png' &&
+    dLinks.z && dLinks.z.href === 'https://www.duozhuayu.com/search/book/9787544253994' &&
+    dLinks.z.logo === 'duozhuayu-logo.png' &&
+    dLinks.k && dLinks.k.href === 'https://search.kongfz.com/booklib/?keyword=9787544253994' &&
+    dLinks.k.logo === 'kongfz-logo.png', JSON.stringify(dLinks));
   await page.keyboard.press('Escape'); await sleep(200);
   ok('G5 Esc 关闭详情', await page.$eval('#detailOverlay', n => n.hidden));
   await page.evaluate(() => {
@@ -489,8 +508,14 @@ async function pickCat(page, c1, c2) {
   await page.click('.grid .card .cover'); await sleep(300);
   const dtext2 = await page.$eval('#detailPanel', n => n.textContent);
   ok('G6 副标题豆瓣式小字浅色', dtext2.indexOf('置身事内') > -1 && dtext2.indexOf('中国政府与经济发展') > -1);
-  ok('G7 无豆瓣数据时封面不可跳转', (await page.$eval('#detailPanel .d-cover', n => n.tagName)) === 'DIV' &&
-    dtext2.indexOf('访问豆瓣') === -1);
+  ok('G7 无豆瓣数据/无 ISBN 时对应按钮置灰不可点',
+    (await page.$eval('#detailPanel .d-cover', n => n.tagName)) === 'DIV' &&
+    dtext2.indexOf('访问豆瓣') === -1 &&
+    await page.evaluate(() => {
+      const d = document.getElementById('dDoubanLink'), z = document.getElementById('dDzyBuy');
+      return d && d.tagName === 'SPAN' && d.classList.contains('disabled') &&
+        z && z.tagName === 'SPAN' && z.classList.contains('disabled');
+    }));
   await page.keyboard.press('Escape'); await sleep(200);
   await page.evaluate(() => {
     const i = document.getElementById('searchInput');
@@ -526,18 +551,35 @@ async function pickCat(page, c1, c2) {
   ok('W1 动作按钮顺序 = 上传封面 / 编辑 / 删除',
     actTexts.join(',') === '上传封面,编辑,删除', actTexts.join(','));
   await page.click('#dEdit'); await sleep(300);
-  const pre = await page.evaluate(() => ({
-    hasForm: !!document.querySelector('#detailPanel .d-form'),
-    title: (document.getElementById('edTitle') || {}).value || '',
-    pub: (document.getElementById('edPublisher') || {}).value || '',
-    pages: (document.getElementById('edPages') || {}).value || '',
-    coverTag: (document.querySelector('#detailPanel .d-cover') || {}).tagName || '',
-    fields: document.querySelectorAll('#detailPanel .d-form input.f-input').length,   // 分类选择器是 button + hidden，不计入文本框
-  }));
-  ok('W2 进入编辑态：表单预填原有字段',
+  const pre = await page.evaluate(() => {
+    const form = document.querySelector('#detailPanel .d-form');
+    const fs = form ? getComputedStyle(form) : null;
+    const yen = [...document.querySelectorAll('#detailPanel .price-yen')].map(x => x.textContent.trim());
+    const titleRow = (document.getElementById('edTitle') || {}).closest
+      ? document.getElementById('edTitle').closest('.m-row') : null;
+    return {
+      hasForm: !!form,
+      title: (document.getElementById('edTitle') || {}).value || '',
+      pub: (document.getElementById('edPublisher') || {}).value || '',
+      pages: (document.getElementById('edPages') || {}).value || '',
+      price: (document.getElementById('edPrice') || {}).value || '',
+      purchase: (document.getElementById('edPurchasePrice') || {}).value || '',
+      yen: yen.join(','),
+      coverTag: (document.querySelector('#detailPanel .d-cover') || {}).tagName || '',
+      fields: document.querySelectorAll('#detailPanel .d-form input.f-input').length,   // 分类选择器是 button + hidden，不计入文本框
+      grid: fs ? fs.display : '',
+      cols: fs ? fs.gridTemplateColumns.trim().split(/\s+/).length : 0,
+      titleSpan2: !!(titleRow && titleRow.classList.contains('span2')),
+    };
+  });
+  ok('W2 进入编辑态：表单预填原有字段（含定价/购入价）',
     pre.hasForm && pre.title === '百年孤独' && pre.pub === '南海出版公司' &&
-    pre.pages === '360' && pre.fields === 10, JSON.stringify(pre));
-  ok('W3 编辑态封面不再跳豆瓣（防误触丢输入）', pre.coverTag === 'DIV', pre.coverTag);
+    pre.pages === '360' && pre.fields === 10 && pre.price === '59.00' && pre.purchase === '25.00',
+    JSON.stringify(pre));
+  ok('W2b 编辑页无封面、全宽两列表单（书名独占整行），价格框默认显示 ￥',
+    pre.coverTag === '' && pre.grid === 'grid' && pre.cols === 2 && pre.titleSpan2 && pre.yen === '￥,￥',
+    JSON.stringify(pre));
+  ok('W3 编辑态图标/封面区已移除，避免误触跳转或占位', pre.coverTag === '', pre.coverTag);
 
   /* 取消不落盘 */
   await page.evaluate(() => { document.getElementById('edTitle').value = '被取消的标题'; });
@@ -553,20 +595,26 @@ async function pickCat(page, c1, c2) {
     document.getElementById('edPublisher').value = '南海出版公司（改）';
     document.getElementById('edPages').value = '368';
     document.getElementById('edPubDate').value = '2011-07';
+    document.getElementById('edPrice').value = '68.5';
+    document.getElementById('edPurchasePrice').value = '￥32';
   });
   await page.click('#dEditSave'); await sleep(350);
   const afterSave = await page.$eval('#detailPanel', n => n.textContent);
-  ok('W5 保存后详情显示新值', afterSave.indexOf('南海出版公司（改）') > -1 &&
-    afterSave.indexOf('368') > -1 && afterSave.indexOf('2011-07') > -1,
+  ok('W5 保存后详情显示新值（价格归一为两位小数）',
+    afterSave.indexOf('南海出版公司（改）') > -1 &&
+    afterSave.indexOf('368') > -1 && afterSave.indexOf('2011-07') > -1 &&
+    afterSave.indexOf('￥68.50') > -1 && afterSave.indexOf('￥32.00') > -1,
     afterSave.slice(0, 120));
   const stored = await page.evaluate(() => {
     const s = JSON.parse(localStorage.getItem('booklib.v1') || '{}');
     const b = (s.added || []).find(x => x.id === 'b-1001');
-    return b ? { pub: b.publisher, pages: b.pages, pubDate: b.pubDate, year: b.year } : null;
+    return b ? { pub: b.publisher, pages: b.pages, pubDate: b.pubDate, year: b.year,
+      price: b.price, purchasePrice: b.purchasePrice } : null;
   });
-  ok('W6 落盘到 localStorage（含 year 由出版年解出）',
+  ok('W6 落盘到 localStorage（含 year 由出版年解出、价格两位小数）',
     !!stored && stored.pub === '南海出版公司（改）' && stored.pages === 368 &&
-    stored.pubDate === '2011-07' && stored.year === 2011, JSON.stringify(stored));
+    stored.pubDate === '2011-07' && stored.year === 2011 &&
+    stored.price === '68.50' && stored.purchasePrice === '32.00', JSON.stringify(stored));
   await page.keyboard.press('Escape'); await sleep(150);
 
   /* 刷新后仍在（持久化），随后还原，避免影响后续场景 */
@@ -574,17 +622,21 @@ async function pickCat(page, c1, c2) {
   await page.type('#searchInput', '百年孤独', { delay: 5 }); await sleep(250);
   await page.click('.grid .card .cover'); await sleep(300);
   const afterReload = await page.$eval('#detailPanel', n => n.textContent);
-  ok('W7 刷新后编辑结果仍在', afterReload.indexOf('南海出版公司（改）') > -1 &&
-    afterReload.indexOf('2011-07') > -1);
+  ok('W7 刷新后编辑结果仍在（含购入价）', afterReload.indexOf('南海出版公司（改）') > -1 &&
+    afterReload.indexOf('2011-07') > -1 && afterReload.indexOf('￥32.00') > -1);
   await page.click('#dEdit'); await sleep(250);
   await page.evaluate(() => {
     document.getElementById('edPublisher').value = '南海出版公司';
     document.getElementById('edPages').value = '360';
     document.getElementById('edPubDate').value = '2011-06';
+    document.getElementById('edPrice').value = '59.00';
+    document.getElementById('edPurchasePrice').value = '25.00';
   });
   await page.click('#dEditSave'); await sleep(350);
+  const afterRestore = await page.$eval('#detailPanel', n => n.textContent);
   ok('W8 还原出厂值成功',
-    (await page.$eval('#detailPanel', n => n.textContent)).indexOf('南海出版公司') > -1);
+    afterRestore.indexOf('南海出版公司') > -1 && afterRestore.indexOf('￥59.00') > -1 &&
+    afterRestore.indexOf('￥25.00') > -1);
   await page.keyboard.press('Escape'); await sleep(150);
   /* 分类也并入编辑：两级选择器（默认只列一级，悬停/点击一级显二级），随「保存」提交 */
   await page.evaluate(() => {
@@ -962,7 +1014,7 @@ async function pickCat(page, c1, c2) {
         if (u.pathname === '/fetch' && u.searchParams.get('id') === '6082808') {
           return send({ id: '6082808', title: '百年孤独', subtitle: null,
             author: '[哥伦比亚] 加西亚·马尔克斯', translator: '范晔', publisher: '南海出版公司',
-            pubDate: '2011-06', year: 2011, pages: 360, binding: '精装',
+            pubDate: '2011-06', year: 2011, pages: 360, binding: '精装', price: '68.00元',
             isbn: '978-7-5442-5399-4', series: '理想国译丛', rating: '9.3',
             url: 'https://book.douban.com/subject/6082808/' });
         }
@@ -972,7 +1024,7 @@ async function pickCat(page, c1, c2) {
           // 标题仍带「 : 副标题」且接口 subtitle 为 null → 选中后 fillForm 应从标题拆出副标题
           return send({ id: '70001', title: '百年孤独（另一版本） : 纪念版', subtitle: null,
             author: '测试作者', translator: '', publisher: '测试出版社',
-            pubDate: '2020-05', year: 2020, pages: 300, binding: '平装',
+            pubDate: '2020-05', year: 2020, pages: 300, binding: '平装', price: '45.00元',
             isbn: '9780000000001', series: '', rating: null,
             url: 'https://book.douban.com/subject/70001/' });
         }
@@ -1111,11 +1163,28 @@ async function pickCat(page, c1, c2) {
     newMeta.order.indexOf('c-author,c-douban') === 0,
     JSON.stringify(newMeta));
   await page2.type('#searchInput', '百年孤独'); await sleep(400);
-  await page2.click('.grid .card .cover'); await sleep(400);
+  /* 夹具里已有一本同名的《百年孤独》，这里按新导入书的 id 精确点开它，避免误点夹具书 */
+  const openedH = await page2.evaluate(() => {
+    const s = JSON.parse(localStorage.getItem('booklib.v1') || '{}');
+    const b = (s.added || []).filter(x => x.title === '百年孤独').pop();
+    if (!b) return '';
+    const card = document.querySelector('.grid .card[data-id="' + b.id + '"] .cover');
+    if (card) card.click();
+    return b.id;
+  });
+  await sleep(400);
   const dH = await page2.$eval('#detailPanel', n => n.textContent);
-  const hrefH = await page2.$eval('#detailPanel .d-cover', n => n.getAttribute('href'));
-  ok('H7 详情字段来自豆瓣', dH.indexOf('南海出版公司') > -1 && dH.indexOf('360') > -1 && dH.indexOf('精装') > -1);
-  ok('H8 详情封面豆瓣链接', hrefH === 'https://book.douban.com/subject/6082808/', hrefH);
+  const hrefH = await page2.$eval('#detailPanel #dDoubanLink', n => n.getAttribute('href'));
+  const savedH = await page2.evaluate(() => {
+    const s = JSON.parse(localStorage.getItem('booklib.v1') || '{}');
+    const b = (s.added || []).filter(x => x.title === '百年孤独').pop();
+    return b ? { price: b.price, purchasePrice: b.purchasePrice } : null;
+  });
+  ok('H7 详情字段来自豆瓣（含定价）', !!openedH && dH.indexOf('南海出版公司') > -1 && dH.indexOf('360') > -1 &&
+    dH.indexOf('精装') > -1 && dH.indexOf('定价') > -1 && dH.indexOf('￥68.00') > -1, openedH + '|' + dH.slice(0, 200));
+  ok('H8 「去豆瓣查看」按钮链接到豆瓣页面', hrefH === 'https://book.douban.com/subject/6082808/', hrefH);
+  ok('H8b 导入时豆瓣定价归一保存（68.00元 → 68.00），购入价默认为空',
+    savedH && savedH.price === '68.00' && savedH.purchasePrice === null, JSON.stringify(savedH));
   /* H10：副标题链路。第二个候选标题是「百年孤独（另一版本） : 纪念版」，而 mock 的 /fetch
      故意返回 subtitle: null —— 真实豆瓣详情页的 #info 常没有「副标题」字段（如《阿拉伯的
      劳伦斯》只有「原作名」）。这条断言锁死「候选行拆出的副标题要跟着入库并显示在详情卡」。
@@ -1166,8 +1235,8 @@ async function pickCat(page, c1, c2) {
              lastH: Math.round(last.getBoundingClientRect().height),
              n: vals.length };
   });
-  ok('H11 元数据紧凑 + 分类行与文本行等高（同为纯文本 20px）', dStyle.gap === '6px' &&
-    dStyle.hair === '12px' && dStyle.lastH === dStyle.valH && dStyle.n === 8, JSON.stringify(dStyle));
+  ok('H11 元数据紧凑 + 分类/定价/购入价与文本行等高（同为纯文本 20px）', dStyle.gap === '6px' &&
+    dStyle.hair === '12px' && dStyle.lastH === dStyle.valH && dStyle.n === 10, JSON.stringify(dStyle));
   await page2.keyboard.press('Escape'); await sleep(200);
   ok('H9 在线路径无 JS 报错', err2.filter(function (e) {
     return e.indexOf('Failed to load resource') === -1;
