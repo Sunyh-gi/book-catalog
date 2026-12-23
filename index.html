@@ -1315,9 +1315,13 @@
         '<p class="pub">' + esc(pub) + '</p></div>' +
         '<button class="btn-ghost" disabled>已入库</button></div>';
     }
+    /* ISBN 清洗：去掉连字符、空格等非数字字符（ISBN-10 校验位 X 保留），入库与检索统一用纯数字串 */
+    function cleanIsbn(v) {
+      return String(v == null ? "" : v).replace(/[^0-9Xx]/g, "").toUpperCase();
+    }
     function searchDouban() {
       var t = document.getElementById("addTitle").value.trim();
-      var isbn = document.getElementById("addIsbn").value.trim().replace(/[- ]/g, "");
+      var isbn = cleanIsbn(document.getElementById("addIsbn").value);
       if (!t && !isbn) {
         document.getElementById("addResults").innerHTML =
           '<p class="add-empty">请先输入书名或 ISBN。</p>';
@@ -1326,7 +1330,7 @@
       // 1) 本地查重
       var tl = t.toLowerCase();
       var hits = allBooks().filter(function (b) {
-        if (isbn && String(b.isbn || "").replace(/[- ]/g, "") === isbn) return true;
+        if (isbn && cleanIsbn(b.isbn) === isbn) return true;
         if (t && String(b.title || "").toLowerCase().indexOf(tl) > -1) return true;
         return false;
       });
@@ -1466,7 +1470,7 @@
       set("mAuthor", d.author || "");
       set("mPublisher", d.publisher || "");
       set("mYear", d.pubDate || d.year || "");
-      set("mIsbn", d.isbn || "");
+      set("mIsbn", cleanIsbn(d.isbn || ""));
       set("mSeries", d.series || "");
       var note = document.getElementById("manualNote");
       if (note) note.textContent = "已选豆瓣版本《" + d.title + "》· " +
@@ -1539,7 +1543,7 @@
         pubDate: ymPub || (d && d.pubDate) || null,
         pages: (d && d.pages) || null,
         binding: (d && d.binding) || null,
-        isbn: document.getElementById("mIsbn").value.trim(),
+        isbn: cleanIsbn(document.getElementById("mIsbn").value),
         cat1: catHas(gv("mCat1"), gv("mCat2")) ? gv("mCat1") : "",
         cat2: catHas(gv("mCat1"), gv("mCat2")) ? gv("mCat2") : "",
         series: document.getElementById("mSeries").value.trim() || (d && d.series) || "",
@@ -2239,7 +2243,7 @@
       b.pubDate = pubDate || null;
       var ym = pubDate.match(/^(\d{4})/);
       if (ym) b.year = parseInt(ym[1], 10);
-      b.isbn = g('edIsbn');
+      b.isbn = cleanIsbn(g('edIsbn'));
       b.pages = pages ? parseInt(pages, 10) : null;
       b.binding = g('edBinding') || null;
       b.series = g('edSeries') || null;
