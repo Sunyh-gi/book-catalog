@@ -543,17 +543,8 @@ def build_entry(e):
 
 
 def download_cover(cover_url, book_id):
-    """下载豆瓣封面到 covers/<book_id>.jpg（走 fetch_image，含换镜像域名绕风控），失败返回 None。"""
-    if not cover_url:
-        return None
-    try:
-        data, _ = fetch_image(cover_url)
-        covers = ROOT / "covers"
-        covers.mkdir(exist_ok=True)
-        (covers / (book_id + ".jpg")).write_bytes(data)
-        return "covers/%s.jpg" % book_id
-    except Exception:
-        return None
+    """封面只存云端：命令行 merge 不再落本地 covers/，统一由页面云同步上传。"""
+    return ""
 
 
 def entry_from_block(block):
