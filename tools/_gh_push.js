@@ -10,7 +10,7 @@
  * 只推变化文件：先取一次远端全树（git/trees?recursive=1），逐文件算 git blob sha 比对，
  *   与远端一致就跳过 —— 不再全量重推，也不再逐文件 GET 取 sha。
  * 校验：推送完成后重新拉一次树，一次性回读比对本次所有文件的 sha（失败自动重试）。
- * 排除: .gh_token（真实 PAT 永不进仓）、_server_*.txt、_backup_*、__pycache__/
+ * 排除: .gh_token（真实 PAT 永不进仓）、_backup_*、__pycache__/
  */
 const crypto = require("crypto");
 const fs = require("fs");
@@ -35,12 +35,9 @@ const STATIC = [
   "README.md",
   ".gitignore",
   ".gh_token.example",
-  "tools/_douban_fetch.py",
-  "tools/_douban_server.py",
   "tools/_smoke.js",
   "tools/_touch_check.js",
-  "tools/_gh_push.js",
-  "tools/_start_douban_server.cmd"
+  "tools/_gh_push.js"
 ];
 const SCAN_DIRS = ["covers"];
 
