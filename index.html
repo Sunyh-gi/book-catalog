@@ -1852,7 +1852,8 @@
     var dzyHelperReady = false;
     var dzyAuthExpired = false;
     var dzyPending = {};
-    var OOP_RECHECK_KEY = "booklib.oopRecheck";
+    var OOP_RECHECK_KEY = "booklib.oopRecheck.v2";
+    var oopRequeryQueued = {};
     function dzySetStatus(badge, badgeOff, dotOn, text) {
       var b = document.getElementById("badgeDzy");
       if (b) { b.textContent = badge; b.className = "cloud-badge" + (badgeOff ? " off" : ""); }
@@ -1889,9 +1890,17 @@
       try { window.postMessage({ source: "booklib", type: "dzy-ping" }, "*"); } catch (e) {}
       setTimeout(refreshDzyBridgeUI, 350);
     }
+    function markOopRecheckDone(bookId) {
+      try {
+        var done = JSON.parse(sessionStorage.getItem(OOP_RECHECK_KEY) || "{}") || {};
+        done[bookId] = 1;
+        sessionStorage.setItem(OOP_RECHECK_KEY, JSON.stringify(done));
+      } catch (e) {}
+    }
     function dzyApplyResult(bookId, status) {
       if (status === "out_of_print" || status === "in_print") {
         var b = findBook(bookId);
+        markOopRecheckDone(bookId);
         if (!b) return;
         var val = status === "out_of_print";
         dzyAuthExpired = false;
@@ -1900,14 +1909,15 @@
         b.outOfPrint = val;
         saveStore();
         renderAll();
+      } else if (status === "not_found") {
+        markOopRecheckDone(bookId);
       } else if (status === "auth_expired") {
         dzyAuthExpired = true;
         refreshDzyBridgeUI();
-        showOopToast();
+        showOopToast(true);
       } else if (status === "error") {
-        showOopToast();
+        showOopToast(false);
       }
-      /* not_found：不标也不弹提醒 */
     }
     window.addEventListener("message", function (ev) {
       var d = ev && ev.data;
@@ -1932,21 +1942,32 @@
       if (t) t.hidden = true;
       if (oopToastTimer) { clearTimeout(oopToastTimer); oopToastTimer = null; }
     }
-    function showOopToast() {
+    function showOopToast(authExpired) {
       var t = document.getElementById("oopToast");
       if (!t) {
         t = document.createElement("div");
         t.id = "oopToast"; t.className = "oop-toast"; t.setAttribute("role", "status");
-        t.innerHTML = '<span class="oop-msg"><span>多抓鱼检索失败</span></span>' +
-          '<button type="button" class="oop-act" id="oopToastAct"><span>去刷新</span></button>';
+        t.innerHTML = '<span class="oop-msg"><span id="oopToastMsg"></span></span>' +
+          '<button type="button" class="oop-act" id="oopToastAct"><span id="oopToastActTxt"></span></button>';
         document.body.appendChild(t);
         var act = document.getElementById("oopToastAct");
         if (act) act.addEventListener("click", function () {
+          var isAuth = act.getAttribute("data-auth") === "1";
           hideOopToast();
+          if (isAuth) {
+            try { window.open("https://www.duozhuayu.com/search", "_blank", "noopener"); } catch (e) {}
+            return;
+          }
           openCloud();
           refreshDzyBridgeUI();
         });
       }
+      var msg = document.getElementById("oopToastMsg");
+      var txt = document.getElementById("oopToastActTxt");
+      var btn = document.getElementById("oopToastAct");
+      if (msg) msg.textContent = authExpired ? "多抓鱼未登录或登录已过期" : "多抓鱼检索失败";
+      if (txt) txt.textContent = authExpired ? "去登录" : "去刷新";
+      if (btn) btn.setAttribute("data-auth", authExpired ? "1" : "0");
       t.hidden = false;
       if (oopToastTimer) clearTimeout(oopToastTimer);
       oopToastTimer = setTimeout(hideOopToast, 15000);
@@ -1962,14 +1983,16 @@
       var list = (store.added || []).filter(function (b) {
         var isbn = cleanIsbn((b && b.isbn) || "");
         return b && b.addedAt === today && !Object.prototype.hasOwnProperty.call(b, "outOfPrint") &&
-          !done[b.id] && isbn.length >= 10 && isbn.length <= 13;
+          !done[b.id] && !oopRequeryQueued[b.id] && isbn.length >= 10 && isbn.length <= 13;
       }).slice(-8);
       if (!list.length) return;
       list.forEach(function (b, i) {
-        done[b.id] = 1;
-        setTimeout(function () { queueOopLookup(b); }, 250 + i * 450);
+        oopRequeryQueued[b.id] = 1;
+        setTimeout(function () {
+          /* 登录失效时不再把剩余几本都发出去；也不记入已完成，登录后刷新还会补查 */
+          if (!dzyAuthExpired) queueOopLookup(b);
+        }, 250 + i * 450);
       });
-      try { sessionStorage.setItem(OOP_RECHECK_KEY, JSON.stringify(done)); } catch (e) {}
     }
     /* 导入图书后经油猴脚本异步查多抓鱼：只回填 outOfPrint，不阻塞入库 */
     function queueOopLookup(book) {
