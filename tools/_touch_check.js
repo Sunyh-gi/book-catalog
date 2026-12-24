@@ -529,19 +529,20 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     const editBox = await page.evaluate(() => {
       const p = document.getElementById('detailPanel');
       const pr = p.getBoundingClientRect();
-      const empty = document.querySelector('.d-form .m-row-empty');
       const inp = document.getElementById('edTitle').getBoundingClientRect();
       const price = document.querySelector('.d-form .price-box').getBoundingClientRect();
       const acts = document.querySelector('.d-edit-acts');
       const ar = acts.getBoundingClientRect();
       const save = document.getElementById('dEditSave').getBoundingClientRect();
-      return { sw: p.scrollWidth, cw: p.clientWidth, emptyDisp: getComputedStyle(empty).display,
+      return { sw: p.scrollWidth, cw: p.clientWidth,
+        rows: document.querySelectorAll('#detailPanel .d-form > .m-row').length,
+        emptyRows: document.querySelectorAll('#detailPanel .d-form .m-row-empty').length,
         inpH: inp.height, priceH: price.height, saveH: save.height,
         pos: getComputedStyle(acts).position, actsTop: ar.top, actsBottom: ar.bottom,
         panelTop: pr.top, panelBottom: pr.bottom };
     });
-    ok(tag + 'c ' + vp.w + 'px 编辑面板隐藏空占位、输入框 36px、保存栏吸底且无横向溢出',
-      editBox.sw <= editBox.cw + 1 && editBox.emptyDisp === 'none' &&
+    ok(tag + 'c ' + vp.w + 'px 编辑面板两列共 14 个字段且无空占位、输入框 36px、保存栏吸底且无横向溢出',
+      editBox.sw <= editBox.cw + 1 && editBox.rows === 14 && editBox.emptyRows === 0 &&
       editBox.inpH === 36 && editBox.priceH === 36 && editBox.saveH === 36 &&
       editBox.pos === 'sticky' && editBox.actsBottom <= editBox.panelBottom + 0.5 &&
       editBox.actsTop >= editBox.panelTop - 0.5,
