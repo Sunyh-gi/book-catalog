@@ -1852,6 +1852,7 @@
     var dzyHelperReady = false;
     var dzyAuthExpired = false;
     var dzyPending = {};
+    var OOP_RECHECK_KEY = "booklib.oopRecheck";
     function dzySetStatus(badge, badgeOff, dotOn, text) {
       var b = document.getElementById("badgeDzy");
       if (b) { b.textContent = badge; b.className = "cloud-badge" + (badgeOff ? " off" : ""); }
@@ -1914,6 +1915,7 @@
       if (d.type === "dzy-ready") {
         dzyHelperReady = true;
         refreshDzyBridgeUI();
+        requeryTodayMissingOop();
         return;
       }
       if (d.type === "dzy-result") {
@@ -1948,6 +1950,26 @@
       t.hidden = false;
       if (oopToastTimer) clearTimeout(oopToastTimer);
       oopToastTimer = setTimeout(hideOopToast, 15000);
+    }
+    /* 当天导入但还没拿到 outOfPrint 的书（扩展未重载/查询超时/not_found 都会缺字段）：
+   扩展就绪后每本补查一次，结果正常回填；同一会话已经补查过的 id 记在 sessionStorage，刷新不重复。
+   只查“今天新增 + 缺 outOfPrint + ISBN 合法”的最多 8 本，避免对历史库批量请求多抓鱼。 */
+    function requeryTodayMissingOop() {
+      if (dzyAuthExpired) return;
+      var today = new Date().toISOString().slice(0, 10);
+      var done = {};
+      try { done = JSON.parse(sessionStorage.getItem(OOP_RECHECK_KEY) || "{}") || {}; } catch (e) {}
+      var list = (store.added || []).filter(function (b) {
+        var isbn = cleanIsbn((b && b.isbn) || "");
+        return b && b.addedAt === today && !Object.prototype.hasOwnProperty.call(b, "outOfPrint") &&
+          !done[b.id] && isbn.length >= 10 && isbn.length <= 13;
+      }).slice(-8);
+      if (!list.length) return;
+      list.forEach(function (b, i) {
+        done[b.id] = 1;
+        setTimeout(function () { queueOopLookup(b); }, 250 + i * 450);
+      });
+      try { sessionStorage.setItem(OOP_RECHECK_KEY, JSON.stringify(done)); } catch (e) {}
     }
     /* 导入图书后经油猴脚本异步查多抓鱼：只回填 outOfPrint，不阻塞入库 */
     function queueOopLookup(book) {
