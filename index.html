@@ -259,9 +259,13 @@
   .manual { margin-top: 18px; }
   .manual h3 { font-size: 13px; font-weight: 500; color: var(--ink); }
   .manual .note { margin-top: 4px; font-size: 11px; color: var(--label); }
-  .form-grid { margin-top: 12px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-  .form-grid .f-input, .form-grid select.f-input { height: 36px; width: 100%; }
-  .form-grid .form-full { grid-column: 1 / -1; }
+  .form-grid { margin-top: 12px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px 10px; }
+  .form-grid .m-row { display: flex; gap: 12px; align-items: center; min-width: 0; }
+  .form-grid .m-label { flex: 0 0 56px; font-size: 12px; line-height: 20px; color: var(--assist); }
+  .form-grid .m-row-empty { min-width: 0; }
+  .form-grid .m-row > .f-input, .form-grid .m-row > .d-combo, .form-grid .m-row > .price-box { flex: 1; min-width: 0; }
+  .form-grid .f-input { height: 36px; width: 100%; }
+  .form-grid .m-row > .f-input { width: auto; }
   .form-grid .price-box { height: 36px; background: var(--ctrl); border-radius: 12px; display: flex;
     align-items: center; gap: 3px; padding: 0 12px; min-width: 0; }
   .form-grid .price-yen { flex: 0 0 auto; font-size: 13px; line-height: 20px; color: var(--label); }
@@ -341,6 +345,9 @@
   .cat-opt:hover, .cat-opt:active { background: #F0F0F1; }
   .cat-opt.selected { font-weight: 500; }
   .cat-arr { font-size: 12px; color: #B4B4B4; }
+  .opt-pop { width: 148px; }
+  .opt-pop .cat-col { min-width: 0; width: 100%; }
+  .opt-pop .cat-opt { width: 100%; }
   .d-edit-acts { margin-top: 18px; display: flex; justify-content: flex-end; align-items: center; gap: 16px; }
   .d-edit-acts .btn-solid { height: 32px; padding: 0 16px; }
 
@@ -447,6 +454,9 @@
     #addTitle { flex: 1 1 100%; }
     #addIsbn { width: auto; flex: 1 1 120px; }
     .form-grid { grid-template-columns: 1fr; }
+    .form-grid .m-row-empty { display: none; }
+    .form-grid .m-row { gap: 10px; }
+    .form-grid .m-label { flex-basis: 52px; }
     .d-row { flex-direction: column; align-items: center; gap: 16px; }
     .d-cover { width: 160px; height: 227px; flex: 0 0 auto; align-self: center; }
     /* 移动端详情卡：封面居上，标题/副标题两行居中，操作行居中，分隔线铺到内容右端 */
@@ -532,7 +542,7 @@
     .btn-ghost { padding: 0 10px; }
     .manual { margin-top: 16px; }
     .form-grid { margin-top: 10px; gap: 8px; }
-    .form-grid .f-input, .form-grid select.f-input, .form-grid .price-box { height: 40px; }
+    .form-grid .f-input, .form-grid .price-box { height: 40px; }
     .form-actions { margin-top: 14px; }
     .btn-add { width: 100%; height: 40px; }
 
@@ -722,22 +732,24 @@
 
       <div class="manual">
         <h3>手动录入</h3>
-        <p class="note" id="manualNote">选中豆瓣版本后自动填充以下字段；分类与是否绝版请手动选择</p>
+        <p class="note" id="manualNote">选中豆瓣版本后自动填充以下字段；分类、装帧与绝版请手动选择</p>
         <div class="form-grid">
-          <input class="f-input" id="mTitle" type="text" placeholder="标题（必填）">
-          <input class="f-input" id="mSubtitle" type="text" placeholder="副标题（可留空）">
-          <input class="f-input" id="mAuthor" type="text" placeholder="作者，如 [日] 村上春树">
-          <input class="f-input" id="mPublisher" type="text" placeholder="出版社（可留空）">
-          <input class="f-input" id="mSeries" type="text" placeholder="丛书（可留空）">
-          <input class="f-input" id="mYear" type="text" placeholder="出版年月，如 2021-01">
-          <div class="d-combo add-cat" data-catpicker="m" id="mCatWrap"></div>
-          <input class="f-input" id="mIsbn" type="text" placeholder="ISBN（可留空）">
-          <div class="price-box"><span class="price-yen">￥</span><input class="price-input" id="mPrice" type="text" inputmode="decimal" placeholder="定价（可留空）" autocomplete="off"></div>
-          <div class="price-box"><span class="price-yen">￥</span><input class="price-input" id="mPurchasePrice" type="text" inputmode="decimal" placeholder="购入价（可留空）" autocomplete="off"></div>
-          <select class="f-input form-full" id="mOop" aria-label="是否绝版">
-            <option value="0">是否绝版：否</option>
-            <option value="1">是否绝版：是</option>
-          </select>
+          <div class="m-row"><span class="m-label">书名</span><input class="f-input" id="mTitle" type="text" placeholder="必填"></div>
+          <div class="m-row-empty" aria-hidden="true"></div>
+          <div class="m-row"><span class="m-label">副标题</span><input class="f-input" id="mSubtitle" type="text" placeholder="可留空"></div>
+          <div class="m-row"><span class="m-label">作者</span><input class="f-input" id="mAuthor" type="text" placeholder="如 [日] 村上春树"></div>
+          <div class="m-row"><span class="m-label">译者</span><input class="f-input" id="mTranslator" type="text" placeholder="可留空"></div>
+          <div class="m-row"><span class="m-label">出版社</span><input class="f-input" id="mPublisher" type="text" placeholder="可留空"></div>
+          <div class="m-row"><span class="m-label">出版年月</span><input class="f-input" id="mYear" type="text" placeholder="如 2021-01"></div>
+          <div class="m-row"><span class="m-label">ISBN</span><input class="f-input" id="mIsbn" type="text" placeholder="可留空"></div>
+          <div class="m-row"><span class="m-label">页数</span><input class="f-input" id="mPages" type="text" inputmode="numeric" placeholder="可留空"></div>
+          <div class="m-row"><span class="m-label">装帧</span><div class="d-combo" data-optpicker="mBinding" id="mBindingWrap"></div></div>
+          <div class="m-row"><span class="m-label">丛书</span><input class="f-input" id="mSeries" type="text" placeholder="可留空"></div>
+          <div class="m-row"><span class="m-label">分类</span><div class="d-combo add-cat" data-catpicker="m" id="mCatWrap"></div></div>
+          <div class="m-row"><span class="m-label">定价</span><div class="price-box"><span class="price-yen">￥</span><input class="price-input" id="mPrice" type="text" inputmode="decimal" placeholder="可留空" autocomplete="off"></div></div>
+          <div class="m-row"><span class="m-label">购入价</span><div class="price-box"><span class="price-yen">￥</span><input class="price-input" id="mPurchasePrice" type="text" inputmode="decimal" placeholder="可留空" autocomplete="off"></div></div>
+          <div class="m-row"><span class="m-label">绝版</span><div class="d-combo" data-optpicker="mOop" id="mOopWrap"></div></div>
+          <div class="m-row-empty" aria-hidden="true"></div>
         </div>
         <div class="form-actions">
           <button class="btn-add" id="btnManualAdd">加入书库</button>
@@ -980,6 +992,79 @@
         '<div class="cat-col cat-col2" hidden></div>' +
         '</div>';
     }
+    /* ---------- 通用单选选择器（装帧 / 绝版）：与分类/排序共用同一套圆角触发块与浮层卡片 ----------
+       原生 <select> 在浏览器里是直角系统弹出层，与页面设计语言不一致；统一改成 .cat-pop 浮层。
+       隐藏域 id = prefix（如 mOop / edBinding），供表单提交与既有读写逻辑使用。 */
+    var OPT_GROUPS = {
+      binding: [{ value: "平装", label: "平装" }, { value: "精装", label: "精装" }],
+      oop: [{ value: "0", label: "否" }, { value: "1", label: "是" }]
+    };
+    function optPickerInner(prefix, kind, value, placeholder) {
+      var val = value == null ? "" : String(value);
+      var list = (OPT_GROUPS[kind] || []).slice();
+      if (kind === "binding" && val && !list.some(function (o) { return o.value === val; })) {
+        list.unshift({ value: val, label: val });
+      }
+      var cur = null;
+      list.forEach(function (o) { if (o.value === val) cur = o; });
+      var shown = cur ? cur.label : (placeholder || "");
+      var html = '<button type="button" class="d-combo-btn f-input opt-btn" id="' + prefix + 'Btn" ' +
+        'aria-haspopup="listbox" aria-expanded="false" aria-label="' + esc(prefix) + '">' +
+        '<span class="d-combo-text' + (cur ? '' : ' is-placeholder') + '">' + esc(shown) + '</span>' +
+        '<svg class="d-combo-arrow" viewBox="0 0 12 12" fill="none">' +
+        '<path d="M3 4.7l3 3 3-3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>' +
+        '</button><input type="hidden" id="' + prefix + '" value="' + esc(val) + '">' +
+        '<div class="cat-pop opt-pop" id="' + prefix + 'Pop" role="listbox" aria-label="' + esc(prefix) + '" hidden>' +
+        '<div class="cat-col opt-col">' + list.map(function (o) {
+          return '<button type="button" class="cat-opt opt-item' + (cur && o.value === cur.value ? ' selected' : '') +
+            '" data-opt-value="' + esc(o.value) + '">' + esc(o.label) + '</button>';
+        }).join('') + '</div></div>';
+      return html;
+    }
+    function initOptPicker(prefix, kind, value, placeholder) {
+      var w = document.querySelector('.d-combo[data-optpicker="' + prefix + '"]');
+      if (!w) return;
+      w.dataset.optkind = kind;
+      w.dataset.optph = placeholder || "";
+      w.innerHTML = optPickerInner(prefix, kind, value, placeholder);
+    }
+    function setOptPicker(prefix, value) {
+      var w = document.querySelector('.d-combo[data-optpicker="' + prefix + '"]');
+      if (!w) return;
+      w.innerHTML = optPickerInner(prefix, w.dataset.optkind || "", value == null ? "" : value, w.dataset.optph || "");
+    }
+    function toggleOptPop(w) {
+      var pop = w.querySelector('.cat-pop'), btn = w.querySelector('.d-combo-btn');
+      if (!pop || !btn) return;
+      if (!pop.hidden) {
+        pop.hidden = true; btn.classList.remove('is-open'); btn.setAttribute('aria-expanded', 'false');
+        return;
+      }
+      closeCatPops(w);
+      closeSortPop();
+      pop.hidden = false;
+      btn.classList.add('is-open');
+      btn.setAttribute('aria-expanded', 'true');
+      positionCatPop(w);
+    }
+    function pickOpt(w, val) {
+      var h = w.querySelector('input[type="hidden"]'), txt = w.querySelector('.d-combo-text');
+      var chosen = null;
+      w.querySelectorAll('.opt-item').forEach(function (o) {
+        var on = o.dataset.optValue === val;
+        o.classList.toggle('selected', on);
+        if (on) chosen = o;
+      });
+      if (!chosen) return;
+      if (h) h.value = val;
+      if (txt) { txt.textContent = chosen.textContent.trim(); txt.classList.remove('is-placeholder'); }
+      closeCatPops();
+    }
+    function optFieldHTML(label, prefix, kind, value, placeholder) {
+      return '<div class="m-row"><span class="m-label">' + label + '</span>' +
+        '<div class="d-combo" data-optpicker="' + prefix + '" id="' + prefix + 'Wrap" data-optkind="' + kind +
+        '" data-optph="' + esc(placeholder || '') + '">' + optPickerInner(prefix, kind, value, placeholder) + '</div></div>';
+    }
     function catPickerWrap(prefix) {
       return document.querySelector('.d-combo[data-catpicker="' + prefix + '"]');
     }
@@ -989,23 +1074,21 @@
     }
     function closeCatPops(except) {
       var closed = false;
-      document.querySelectorAll('.d-combo[data-catpicker]').forEach(function (w) {
+      document.querySelectorAll('.d-combo[data-catpicker], .d-combo[data-optpicker]').forEach(function (w) {
         if (w === except) return;
-        var pop = w.querySelector('.cat-pop'), btn = w.querySelector('.cat-btn');
+        var pop = w.querySelector('.cat-pop'), btn = w.querySelector('.d-combo-btn');
         if (pop && !pop.hidden) { pop.hidden = true; closed = true; }
         if (btn) { btn.classList.remove('is-open'); btn.setAttribute('aria-expanded', 'false'); }
       });
       return closed;
     }
     function positionCatPop(w) {
-      var pop = w.querySelector('.cat-pop'), btn = w.querySelector('.cat-btn');
+      var pop = w.querySelector('.cat-pop'), btn = w.querySelector('.d-combo-btn');
       if (!pop || !btn) return;
       var r = btn.getBoundingClientRect();
-      /* 按「二级列展开后的最大高度」预判方向（一级列 110px、展开二级后最高约 282px）：
-         若只在当前较矮时判断，悬停一级后浮层会被翻到上方、整体跳离指针，导致刚悬停的
-         浅灰底瞬间失效。打开时就一次性定好上下方向；向上展开时两列底对齐（alignItems
-         flex-end），二级列出现后一级列位置不动，指针仍停在原来那一项上。 */
-      var pw = pop.offsetWidth || 260, ph = Math.max(pop.offsetHeight || 0, 282);
+      var pw = pop.offsetWidth || 260;
+      var ph = pop.offsetHeight || 0;
+      if (pop.querySelector('.cat-col2')) ph = Math.max(ph, 282);
       var left = Math.min(r.left, Math.max(12, window.innerWidth - 12 - pw));
       if (left < 12) left = 12;
       var below = window.innerHeight - r.bottom;
@@ -1037,7 +1120,7 @@
       positionCatPop(w);
     }
     function toggleCatPop(w) {
-      var pop = w.querySelector('.cat-pop'), btn = w.querySelector('.cat-btn');
+      var pop = w.querySelector('.cat-pop'), btn = w.querySelector('.d-combo-btn');
       if (!pop || !btn) return;
       if (!pop.hidden) {
         pop.hidden = true; btn.classList.remove('is-open'); btn.setAttribute('aria-expanded', 'false');
@@ -1404,7 +1487,7 @@
         '<p class="add-empty">输入书名或 ISBN 查重本地书库' +
         (doubanOnline ? '；点「搜索豆瓣」匹配候选版本。' : '；豆瓣离线，可直接在下方手动录入。') + '</p>';
       var note = document.getElementById("manualNote");
-      if (note) note.textContent = "选中豆瓣版本后自动填充以下字段；分类与是否绝版请手动选择";
+      if (note) note.textContent = "选中豆瓣版本后自动填充以下字段；分类、装帧与绝版请手动选择";
       updateAddHint();
       document.getElementById("addOverlay").hidden = false;
       /* 手机端不自动聚焦：Edge/Safari 在 <16px 输入框聚焦时会放大页面并顶起键盘，
@@ -1578,10 +1661,14 @@
       set("mYear", d.pubDate || d.year || "");
       set("mIsbn", cleanIsbn(d.isbn || ""));
       set("mSeries", d.series || "");
+      set("mTranslator", d.translator || "");
+      set("mPages", d.pages ? String(d.pages) : "");
       set("mPrice", cleanPrice(d.price));
+      var bv = String(d.binding || "");
+      setOptPicker("mBinding", /精装/.test(bv) ? "精装" : (/平装/.test(bv) ? "平装" : ""));
       var note = document.getElementById("manualNote");
       if (note) note.textContent = "已选豆瓣版本《" + d.title + "》· " +
-        (d.publisher || "出版社待补") + "，字段已自动填充，分类与是否绝版可修改";
+        (d.publisher || "出版社待补") + "，字段已自动填充，分类、装帧与绝版可修改";
       var hint = document.getElementById("addHint");
       if (hint) hint.textContent = "已匹配版本，可直接加入书库或重新搜索";
     }
@@ -1636,14 +1723,17 @@
         id: "b-" + Date.now(),
         title: title,
         author: document.getElementById("mAuthor").value.trim() || (d && d.author) || "佚名",
-        translator: (d && d.translator) || "",
+        translator: document.getElementById("mTranslator").value.trim() || (d && d.translator) || "",
         subtitle: document.getElementById("mSubtitle").value.trim() || null,
         rating: (d && d.rating != null && String(d.rating).trim()) ? String(d.rating).trim() : null,
         publisher: document.getElementById("mPublisher").value.trim() || "",
         year: ymYear || (d && d.year) || null,
         pubDate: ymPub || (d && d.pubDate) || null,
-        pages: (d && d.pages) || null,
-        binding: (d && d.binding) || null,
+        pages: (function () {
+          var p = gv("mPages").replace(/[^\d]/g, "");
+          return p ? parseInt(p, 10) : ((d && d.pages) || null);
+        })(),
+        binding: gv("mBinding") || (d && (/精装/.test(String(d.binding || "")) ? "精装" : (/平装/.test(String(d.binding || "")) ? "平装" : null))) || null,
         price: cleanPrice(gv("mPrice")) || null,
         purchasePrice: cleanPrice(gv("mPurchasePrice")) || null,
         isbn: cleanIsbn(document.getElementById("mIsbn").value),
@@ -1678,10 +1768,11 @@
           })(book.id);
         }
       }
-      ["mTitle", "mSubtitle", "mAuthor", "mPublisher", "mSeries", "mYear", "mIsbn", "mPrice", "mPurchasePrice"].forEach(function (id) {
+      ["mTitle", "mSubtitle", "mAuthor", "mTranslator", "mPublisher", "mSeries", "mYear", "mIsbn", "mPages", "mPrice", "mPurchasePrice"].forEach(function (id) {
         document.getElementById(id).value = "";
       });
-      document.getElementById("mOop").value = "0";
+      setOptPicker("mBinding", "");
+      setOptPicker("mOop", "0");
       resetCatPicker("m");
       closeAdd();
       state.view = { kind: "all", value: "" };
@@ -2354,10 +2445,7 @@
     }
     function oopFieldHTML(b) {
       var yes = b.outOfPrint === true;
-      return '<div class="m-row"><span class="m-label">是否绝版</span>' +
-        '<select class="f-input" id="edOutOfPrint" aria-label="是否绝版">' +
-        '<option value="0"' + (yes ? '' : ' selected') + '>否</option>' +
-        '<option value="1"' + (yes ? ' selected' : '') + '>是</option></select></div>' +
+      return optFieldHTML('绝版', 'edOutOfPrint', 'oop', yes ? '1' : '0', '') +
         '<div class="m-row-empty" aria-hidden="true"></div>';
     }
     function openDetailEdit(id) {
@@ -2379,7 +2467,7 @@
         f('出版年月', 'edPubDate', b.pubDate || (b.year ? String(b.year) : ''), '如 2016-08') +
         f('ISBN', 'edIsbn', b.isbn) +
         f('页数', 'edPages', b.pages ? String(b.pages) : '') +
-        f('装帧', 'edBinding', b.binding) +
+        optFieldHTML('装帧', 'edBinding', 'binding', b.binding || '', '选择装帧') +
         f('丛书', 'edSeries', b.series) +
         catFieldHTML(b) +
         priceFieldHTML('定价', 'edPrice', b.price) +
@@ -2420,7 +2508,7 @@
       b.series = g('edSeries') || null;
       b.price = cleanPrice(g('edPrice')) || null;
       b.purchasePrice = cleanPrice(g('edPurchasePrice')) || null;
-      /* 是否绝版：手动选择；显式写 true/false，撤下标签时也要把 false 同步出去 */
+      /* 绝版：手动选择；显式写 true/false，撤下标签时也要把 false 同步出去 */
       b.outOfPrint = g('edOutOfPrint') === '1';
       /* 分类随「保存」一并提交（编辑态两级选择器的值存隐藏域 #edCat1 / #edCat2，无即时保存监听）。
          只接受分类表内的合法「一级 + 二级」组合；不合法（含空）就清空两字段 */
@@ -2572,6 +2660,19 @@
       if (sortBtn) { toggleSortPop(); return; }
       var sortOpt = e.target.closest('.sort-opt');
       if (sortOpt) { pickSort(sortOpt.dataset.sort); return; }
+      var optBtn = e.target.closest('.opt-btn');
+      if (optBtn) {
+        closeSortPop();
+        var ow0 = optBtn.closest('.d-combo');
+        if (ow0) toggleOptPop(ow0);
+        return;
+      }
+      var optItem = e.target.closest('.opt-item');
+      if (optItem) {
+        var ow1 = optItem.closest('.d-combo');
+        if (ow1) pickOpt(ow1, optItem.dataset.optValue);
+        return;
+      }
       var btn = e.target.closest('.cat-btn');
       if (btn) {
         closeSortPop();
@@ -2873,6 +2974,8 @@
     updateFootUpdated();
     document.getElementById("footVersion").textContent = meta.version || "v1.0";
     resetCatPicker("m");   /* 添加表单的分类选择器：默认空（显示占位「选择分类」），由用户手动选两级 */
+    initOptPicker("mBinding", "binding", "", "选择装帧");
+    initOptPicker("mOop", "oop", "0", "");
     /* 启动就收敛一次覆盖层：否则旧版留下的残留（删书没清 cover/status/g.map）
        要等到下次云同步才清掉，中间一直挂在 localStorage 里。只在真有残留时写回。
        封面必须先读进内存（coverOf 是同步的），否则首屏渲染会漏掉 IDB 里的封面；
