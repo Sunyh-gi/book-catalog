@@ -403,6 +403,9 @@ async function pickCat(page, c1, c2) {
     mBindingOpts: [...document.querySelectorAll('#mBindingPop .opt-item')].map(o => o.textContent.trim()).join(','),
     mOop: document.getElementById('mOop').value,
     mOopText: document.querySelector('#mOopBtn .d-combo-text').textContent.trim(),
+    mOopPh: document.querySelector('#mOopBtn .d-combo-text').classList.contains('is-placeholder'),
+    mOopColor: getComputedStyle(document.querySelector('#mOopBtn .d-combo-text')).color,
+    mTitleColor: getComputedStyle(document.getElementById('mTitle')).color,
     mOopOpts: [...document.querySelectorAll('#mOopPop .opt-item')].map(o => o.textContent.trim()).join(','),
     mOopTag: document.getElementById('mOop').tagName,
     mOopBtnTag: document.getElementById('mOopBtn').tagName,
@@ -434,9 +437,10 @@ async function pickCat(page, c1, c2) {
     addCat0.priceBoxes === 2 && addCat0.priceYen === '￥,￥' &&
     addCat0.mPricePh === '可留空' && addCat0.mPurchasePh === '可留空',
     JSON.stringify(addCat0));
-  ok('D1b2c 手动录入含「绝版」圆角选择器（隐藏值 0、显示否、选项 否/是）',
+  ok('D1b2c 手动录入含「绝版」圆角选择器（隐藏值 0、显示否、选项 否/是，非占位正常文字色）',
     addCat0.mOop === '0' && addCat0.mOopText === '否' && addCat0.mOopOpts === '否,是' &&
-    addCat0.mOopTag === 'INPUT' && addCat0.mOopBtnTag === 'BUTTON' &&
+    addCat0.mOopTag === 'INPUT' && addCat0.mOopBtnTag === 'BUTTON' && !addCat0.mOopPh &&
+    addCat0.mOopColor === addCat0.mTitleColor &&
     addCat0.labels.indexOf('绝版') > -1, JSON.stringify(addCat0));
   ok('D1b2d 手动录入含「装帧」选择器（默认占位、选项 平装/精装）',
     addCat0.mBinding === '' && addCat0.mBindingText === '选择装帧' && addCat0.mBindingPh &&
