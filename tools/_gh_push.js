@@ -3,9 +3,9 @@
  *   --create   仓库不存在时创建（public，因为免费账号的 Pages 只对 public 仓开放）
  *   --pages    追加启用 GitHub Pages（main / root）
  *   --dry-run  只取远端树比对、列出「有变化」的文件清单，不推送
- *   --prune    镜像清理：covers/ 下远端有、本地没有的图片一并删除（默认只列不删）
+ *   --prune    清理远端遗留的顶层 covers/ 封面（本机已不再生成 covers/，封面只存 covers/cloud/）
  *   --msg      覆盖默认提交说明
- * 推送清单: 下方 STATIC 白名单 + 自动扫描 covers/ 下的所有图片
+ * 推送清单: 下方 STATIC 白名单（本机不再扫描/写入顶层 covers/；SCAN_DIRS 仅用于 --prune 清理旧残留）
  *   STATIC 是显式白名单，本地文件（如 项目记忆.md）不在其中就不会被推上去。
  * 只推变化文件：先取一次远端全树（git/trees?recursive=1），逐文件算 git blob sha 比对，
  *   与远端一致就跳过 —— 不再全量重推，也不再逐文件 GET 取 sha。
@@ -46,9 +46,8 @@ const SCAN_DIRS = ["covers"];
 
 const DEFAULT_MSG = "chore: 同步图书管理平台";
 
-/* --prune：镜像清理 —— covers/ 下「远端有、本地没有」的图片一并删掉。
-   旧版只增不删，本地删过的封面在远端会永久留着（顶层 covers/ 就是这么攒下 9 个残留的）。
-   默认关闭：本地 covers/ 万一没同步过来，误删远端封面不可逆。 */
+/* --prune：清理远端遗留的顶层 covers/ 封面（本机已不再生成 covers/）。
+   默认关闭：只有确认远端顶层封面已被 covers/cloud/ 取代时才加 --prune。 */
 const PRUNE = process.argv.includes("--prune");
 
 const API = "https://api.github.com";
