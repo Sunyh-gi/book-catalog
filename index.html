@@ -327,7 +327,7 @@
   .d-combo-btn { width: 100%; height: 32px; display: flex; align-items: center; gap: 8px;
     padding: 0 10px 0 12px; border: 0; outline: none; text-align: left; cursor: pointer;
     color: var(--ink); font: inherit; font-size: 13px; }
-  .d-combo-btn .d-combo-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .d-combo-btn .d-combo-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink); }
   .d-combo-btn .d-combo-text.is-placeholder { color: var(--label); }
   .d-combo-arrow { width: 12px; height: 12px; flex: 0 0 12px; color: #5E5E5E; transition: transform .15s ease; }
   .d-combo-btn.is-open { background: #ECECED; }
@@ -1477,6 +1477,8 @@
     function openAdd() {
       selectedDouban = null;
       resetCatPicker("m");
+      setOptPicker("mBinding", "");
+      setOptPicker("mOop", "0");
       document.getElementById("addTitle").value = state.q.trim();
       document.getElementById("addIsbn").value = "";
       document.getElementById("addResultHead").innerHTML =
