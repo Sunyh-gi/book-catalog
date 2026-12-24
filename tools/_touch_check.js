@@ -461,15 +461,18 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
       const pr = p.getBoundingClientRect();
       const inp = document.getElementById('mTitle').getBoundingClientRect();
       const price = document.querySelector('.form-grid .price-box').getBoundingClientRect();
-      const oop = document.getElementById('mOop').getBoundingClientRect();
+      const oop = document.getElementById('mOopBtn').getBoundingClientRect();
+      const binding = document.getElementById('mBindingBtn').getBoundingClientRect();
       const btn = document.getElementById('btnManualAdd').getBoundingClientRect();
       return { sw: p.scrollWidth, cw: p.clientWidth, contentL: pr.left + 16, contentR: pr.right - 16,
-        inpH: inp.height, priceH: price.height, oopH: oop.height, oopW: oop.width, btnH: btn.height,
+        inpH: inp.height, inpW: inp.width, priceH: price.height, oopH: oop.height, oopW: oop.width,
+        bindingH: binding.height, bindingW: binding.width, btnH: btn.height,
         btnL: btn.left, btnR: btn.right, inpL: inp.left, inpR: inp.right };
     });
-    ok(tag + 'b ' + vp.w + 'px 导入面板输入/价格框/是否绝版/提交按钮 40px，加书按钮通栏且无横向溢出',
-      addBox.sw <= addBox.cw + 1 && addBox.inpH === 40 && addBox.priceH === 40 && addBox.oopH === 40 &&
-      Math.abs(addBox.oopW - (addBox.btnR - addBox.btnL)) < 1 &&
+    ok(tag + 'b ' + vp.w + 'px 导入面板输入/价格框/装帧与绝版选择器/提交按钮 40px，与输入框同宽，加书按钮通栏且无横向溢出',
+      addBox.sw <= addBox.cw + 1 && addBox.inpH === 40 && addBox.priceH === 40 &&
+      addBox.oopH === 40 && addBox.bindingH === 40 &&
+      Math.abs(addBox.oopW - addBox.inpW) < 0.6 && Math.abs(addBox.bindingW - addBox.inpW) < 0.6 &&
       addBox.btnH === 40 &&
       Math.abs(addBox.btnL - addBox.contentL) < 0.6 && Math.abs(addBox.btnR - addBox.contentR) < 0.6 &&
       Math.abs(addBox.inpR - addBox.contentR) < 0.6,
