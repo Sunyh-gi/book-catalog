@@ -1556,6 +1556,22 @@ async function pickCat(page, c1, c2) {
   });
   ok('U1e 同步后当前会话仍用内存预览显示封面（不立即切到尚未部署的云端地址）',
     u1Src.indexOf('data:image/') === 0, u1Src.slice(0, 40));
+  const u1Retry = await page4.evaluate(() => {
+    const pv = document.querySelector('.grid .card[data-id="b-2001"] .cover img');
+    const cloud = document.querySelector('.grid .card[data-id="b-2003"] .cover img');
+    const base = cloud ? cloud.getAttribute('data-cover-base') : null;
+    const previewBase = pv ? pv.getAttribute('data-cover-base') : null;
+    if (cloud) cloud.dispatchEvent(new Event('error', { bubbles: false }));
+    return {
+      base: base,
+      previewBase: previewBase,
+      retry: cloud ? cloud.getAttribute('data-cover-retry') : null,
+      wait: cloud ? cloud.classList.contains('cover-wait') : false
+    };
+  });
+  ok('U1f 云端路径封面带重试基址并在破图时进入等待重试（内存预览不重复存 dataURL）',
+    u1Retry.base === 'covers/cloud/b-2003.jpg' && u1Retry.previewBase === null &&
+    parseInt(u1Retry.retry || '0', 10) >= 1 && u1Retry.wait, JSON.stringify(u1Retry));
   /* U2 内容没变：封面按指纹跳过、library.json 只差 savedAt → 全程零上传 */
   const b2 = { a: putCount('covers/cloud/b-2001.jpg'), b: putCount('covers/cloud/b-2002.jpg'),
     d: putCount('data/library.json') };
