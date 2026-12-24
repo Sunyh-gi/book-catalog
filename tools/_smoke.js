@@ -412,16 +412,16 @@ async function pickCat(page, c1, c2) {
     gridCols: getComputedStyle(document.querySelector('#addOverlay .form-grid')).gridTemplateColumns,
     c1w: document.getElementById('mTitle').getBoundingClientRect().width,
     c2w: document.getElementById('mSubtitle').getBoundingClientRect().width,
-    sTitleR: document.getElementById('addTitle').getBoundingClientRect().right,
-    sIsbnL: document.getElementById('addIsbn').getBoundingClientRect().left,
-    sIsbnW: document.getElementById('addIsbn').getBoundingClientRect().width,
-    mTitleR: document.getElementById('mTitle').getBoundingClientRect().right,
-    mSubL: document.getElementById('mSubtitle').closest('.m-row').getBoundingClientRect().left,
-    mSubR: document.getElementById('mSubtitle').closest('.m-row').getBoundingClientRect().right,
-    mAuthorL: document.getElementById('mAuthor').closest('.m-row').getBoundingClientRect().left,
-    mTitleL: document.getElementById('mTitle').closest('.m-row').getBoundingClientRect().left,
     gridL: document.querySelector('#addOverlay .form-grid').getBoundingClientRect().left,
     gridW: document.querySelector('#addOverlay .form-grid').getBoundingClientRect().width,
+    pairs: [['mTitle','mSubtitle'], ['mAuthor','mTranslator'], ['mPublisher','mYear'],
+      ['mIsbn','mPages'], ['mSeries','mBindingWrap'], ['mCatWrap','mOopWrap'],
+      ['mPrice','mPurchasePrice']].map(([a, b]) => {
+        const ra = document.getElementById(a).closest('.m-row').getBoundingClientRect();
+        const rb = document.getElementById(b).closest('.m-row').getBoundingClientRect();
+        return { a: a, b: b, topDiff: Math.abs(ra.top - rb.top), gap: rb.left - ra.right,
+          aR: ra.right, bL: rb.left, bR: rb.right };
+      }),
   }));
   ok('D1b 导入图书分类默认为空，占位显示「选择分类」（与其他输入框 placeholder 同款浅灰）',
     addCat0.v1 === '' && addCat0.v2 === '' && addCat0.text === '选择分类' && addCat0.ph,
@@ -430,7 +430,7 @@ async function pickCat(page, c1, c2) {
     addCat0.mTitlePh === '必填' && addCat0.mSubPh === '可留空' &&
     addCat0.mPubPh === '可留空' && addCat0.mYearPh === '如 2021-01',
     JSON.stringify(addCat0));
-  ok('D1b2b 手动录入含定价/购入价两个 ￥ 输入框',
+  ok('D1b2b 手动录入含定价/购买价两个 ￥ 输入框',
     addCat0.priceBoxes === 2 && addCat0.priceYen === '￥,￥' &&
     addCat0.mPricePh === '可留空' && addCat0.mPurchasePh === '可留空',
     JSON.stringify(addCat0));
@@ -441,8 +441,8 @@ async function pickCat(page, c1, c2) {
   ok('D1b2d 手动录入含「装帧」选择器（默认占位、选项 平装/精装）',
     addCat0.mBinding === '' && addCat0.mBindingText === '选择装帧' && addCat0.mBindingPh &&
     addCat0.mBindingOpts === '平装,精装', JSON.stringify(addCat0));
-  ok('D1b2e 手动录入字段标签与顺序和详情编辑一致',
-    addCat0.labels === '书名,副标题,作者,译者,出版社,出版年月,ISBN,页数,装帧,丛书,分类,定价,购入价,绝版',
+  ok('D1b2e 手动录入字段标签与顺序（书名/副标题、作者/译者、出版社/出版年月、ISBN/页数、丛书/装帧、分类/绝版、定价/购买价）',
+    addCat0.labels === '书名,副标题,作者,译者,出版社,出版年月,ISBN,页数,丛书,装帧,分类,绝版,定价,购买价',
     addCat0.labels);
   await page.click('#mOopBtn'); await sleep(150);
   const optPop0 = await page.evaluate(() => {
@@ -473,14 +473,14 @@ async function pickCat(page, c1, c2) {
     cols0.length === 2 && Math.abs(cols0[0] - cols0[1]) < 0.5 && Math.abs(addCat0.c1w - addCat0.c2w) < 0.5,
     JSON.stringify({ cols: addCat0.gridCols, c1: addCat0.c1w, c2: addCat0.c2w }));
   const addColW = (addCat0.gridW - 10) / 2;
-  ok('D1b4 手动录入两列字段网格：书名独占左列，副标题与作者同行分列左右，与详情编辑同构',
-    Math.abs(addCat0.mTitleL - addCat0.gridL) < 0.5 &&
-    Math.abs(addCat0.mSubL - addCat0.gridL) < 0.5 &&
-    Math.abs(addCat0.mSubR - (addCat0.gridL + addColW)) < 0.6 &&
-    Math.abs(addCat0.mAuthorL - (addCat0.gridL + addColW + 10)) < 0.6 &&
+  ok('D1b4 手动录入两列逐行成对：左列书名/作者/出版社/ISBN/丛书/分类/定价，右列副标题/译者/出版年月/页数/装帧/绝版/购买价且同行对齐',
+    addCat0.pairs.length === 7 &&
+    addCat0.pairs.every(p => p.topDiff < 0.6 && p.gap > 5 && p.gap < 15) &&
+    Math.abs(addCat0.pairs[0].aR - (addCat0.gridL + addColW)) < 0.6 &&
+    Math.abs(addCat0.pairs[0].bL - (addCat0.gridL + addColW + 10)) < 0.6 &&
+    Math.abs(addCat0.pairs[6].bR - (addCat0.gridL + addCat0.gridW)) < 0.6 &&
     addColW > 200,
-    JSON.stringify({ gridL: addCat0.gridL, gridW: addCat0.gridW, colW: addColW,
-      titleL: addCat0.mTitleL, subL: addCat0.mSubL, subR: addCat0.mSubR, authorL: addCat0.mAuthorL }));
+    JSON.stringify({ gridL: addCat0.gridL, gridW: addCat0.gridW, colW: addColW, pairs: addCat0.pairs }));
   await page.click('#mCatBtn'); await sleep(250);
   const addPop0 = await page.evaluate(() => {
     const pop = document.getElementById('mCatPop');
@@ -539,7 +539,7 @@ async function pickCat(page, c1, c2) {
     JSON.stringify(newBookYM));
   ok('D2d 手动录入 ISBN 带连字符自动清洗为纯数字',
     !!newBookYM && newBookYM.isbn === '9787544253994', JSON.stringify(newBookYM));
-  ok('D2e 手动录入定价/购入价保存并归一为两位小数',
+  ok('D2e 手动录入定价/购买价保存并归一为两位小数',
     !!newBookYM && newBookYM.price === '68.50' && newBookYM.purchasePrice === '32.00', JSON.stringify(newBookYM));
   ok('D2f 手动录入选「是」→ outOfPrint:true 并显示绝版标签',
     !!newBookYM && newBookYM.oop === true && newBookYM.hasTag && newBookYM.tagText === '绝版',
@@ -558,9 +558,9 @@ async function pickCat(page, c1, c2) {
   ok('G2 详情含 出版年月/出版社/页数/装帧', dtext.indexOf('南海出版公司') > -1 &&
     dtext.indexOf('出版年月') > -1 && dtext.indexOf('2011-06') > -1 &&
     dtext.indexOf('360') > -1 && dtext.indexOf('精装') > -1);
-  ok('G2b 详情显示定价与购入价（带 ￥ 前缀）',
+  ok('G2b 详情显示定价与购买价（带 ￥ 前缀）',
     dtext.indexOf('定价') > -1 && dtext.indexOf('￥59.00') > -1 &&
-    dtext.indexOf('购入价') > -1 && dtext.indexOf('￥25.00') > -1);
+    dtext.indexOf('购买价') > -1 && dtext.indexOf('￥25.00') > -1);
   ok('K1 详情含丛书字段', dtext.indexOf('丛书') > -1 && dtext.indexOf('理想国译丛') > -1);
   ok('G3 评分块与按钮已移除', dtext.indexOf('豆瓣评分') === -1 && dtext.indexOf('访问豆瓣') === -1);
   const dLinks = await page.evaluate(() => {
@@ -665,13 +665,13 @@ async function pickCat(page, c1, c2) {
       subW: subEl ? subEl.getBoundingClientRect().width : 0,
     };
   });
-  ok('W2 进入编辑态：表单预填原有字段（含装帧/定价/购入价/绝版）',
+  ok('W2 进入编辑态：表单预填原有字段（含装帧/定价/购买价/绝版）',
     pre.hasForm && pre.title === '百年孤独' && pre.pub === '南海出版公司' &&
     pre.pages === '360' && pre.fields === 9 && pre.price === '59.00' && pre.purchase === '25.00' &&
     pre.binding === '精装' && pre.bindingText === '精装' && pre.oop === '1' && pre.oopText === '是',
     JSON.stringify(pre));
-  ok('W2a 编辑页字段标签与顺序和手动录入一致',
-    pre.labels === '书名,副标题,作者,译者,出版社,出版年月,ISBN,页数,装帧,丛书,分类,定价,购入价,绝版',
+  ok('W2a 编辑页字段标签与顺序与手动录入一致（逐行成对）',
+    pre.labels === '书名,副标题,作者,译者,出版社,出版年月,ISBN,页数,丛书,装帧,分类,绝版,定价,购买价',
     pre.labels);
   ok('W2b 编辑页无封面、全宽两列表单，书名输入框与副标题等宽，价格框默认显示 ￥',
     pre.coverTag === '' && pre.grid === 'grid' && pre.cols === 2 && !pre.titleSpan2 &&
@@ -731,7 +731,7 @@ async function pickCat(page, c1, c2) {
     stored: ((JSON.parse(localStorage.getItem('booklib.v1') || '{}').added || []).find(x => x.id === 'b-1001') || {}).outOfPrint,
     hasTag: !!document.querySelector('.grid .card[data-id="b-1001"] .oop'),
   }));
-  ok('W7 刷新后编辑结果仍在（含装帧平装与购入价，绝版标签保持撤下）', afterReload.indexOf('南海出版公司（改）') > -1 &&
+  ok('W7 刷新后编辑结果仍在（含装帧平装与购买价，绝版标签保持撤下）', afterReload.indexOf('南海出版公司（改）') > -1 &&
     afterReload.indexOf('2011-07') > -1 && afterReload.indexOf('平装') > -1 && afterReload.indexOf('￥32.00') > -1 &&
     afterReloadOop.stored === false && !afterReloadOop.hasTag, JSON.stringify(afterReloadOop));
   await page.click('#dEdit'); await sleep(250);
@@ -1310,7 +1310,7 @@ async function pickCat(page, c1, c2) {
   ok('H7 详情字段来自豆瓣（含定价）', !!openedH && dH.indexOf('南海出版公司') > -1 && dH.indexOf('360') > -1 &&
     dH.indexOf('精装') > -1 && dH.indexOf('定价') > -1 && dH.indexOf('￥68.00') > -1, openedH + '|' + dH.slice(0, 200));
   ok('H8 「去豆瓣查看」按钮链接到豆瓣页面', hrefH === 'https://book.douban.com/subject/6082808/', hrefH);
-  ok('H8b 导入时豆瓣定价归一保存（68.00元 → 68.00），购入价默认为空',
+  ok('H8b 导入时豆瓣定价归一保存（68.00元 → 68.00），购买价默认为空',
     savedH && savedH.price === '68.00' && savedH.purchasePrice === null, JSON.stringify(savedH));
   /* H10：副标题链路。第二个候选标题是「百年孤独（另一版本） : 纪念版」，而 mock 的 /fetch
      故意返回 subtitle: null —— 真实豆瓣详情页的 #info 常没有「副标题」字段（如《阿拉伯的
@@ -1362,7 +1362,7 @@ async function pickCat(page, c1, c2) {
              lastH: Math.round(last.getBoundingClientRect().height),
              n: vals.length };
   });
-  ok('H11 元数据紧凑 + 分类/定价/购入价与文本行等高（同为纯文本 20px）', dStyle.gap === '6px' &&
+  ok('H11 元数据紧凑 + 分类/定价/购买价与文本行等高（同为纯文本 20px）', dStyle.gap === '6px' &&
     dStyle.hair === '12px' && dStyle.lastH === dStyle.valH && dStyle.n === 10, JSON.stringify(dStyle));
   await page2.keyboard.press('Escape'); await sleep(200);
   ok('H9 在线路径无 JS 报错', err2.filter(function (e) {
