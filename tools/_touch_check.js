@@ -23,7 +23,7 @@ const path = require('path');
 const ROOT = path.join(__dirname, '..');   /* 工具在 tools/，项目根在上一层 */
 const EDGE = process.env.EDGE_PATH || 'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe';
 /* 与 _smoke.js 同一套隔离手法：svc 指向不存在的端口 → 豆瓣探测只试它、不兜底，
-   既不依赖本机代理是否在跑，也不会去连内置的云端代理地址 */
+   既不依赖真实云端，也不会去连内置的云端代理地址 */
 const PAGE_URL = 'file:///' + path.join(ROOT, 'index.html').replace(/\\/g, '/') + '?svc=http://127.0.0.1:59999';
 
 /* 12 本，标题互不相同 —— 长按那条用例要断言「面板指向的正是被按住的那本」 */
@@ -437,7 +437,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     const cloudBox = await page.evaluate(() => {
       const p = document.querySelector('.cloud-panel');
       const r = p.getBoundingClientRect();
-      const fold = document.getElementById('dzyFold');
+      const fold = document.getElementById('doubanFold');
       const fr = fold.getBoundingClientRect();
       const input = document.getElementById('cloudKey').getBoundingClientRect();
       const main = document.getElementById('btnCloudUp').getBoundingClientRect();
@@ -461,13 +461,16 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
       const pr = p.getBoundingClientRect();
       const inp = document.getElementById('mTitle').getBoundingClientRect();
       const price = document.querySelector('.form-grid .price-box').getBoundingClientRect();
+      const oop = document.getElementById('mOop').getBoundingClientRect();
       const btn = document.getElementById('btnManualAdd').getBoundingClientRect();
       return { sw: p.scrollWidth, cw: p.clientWidth, contentL: pr.left + 16, contentR: pr.right - 16,
-        inpH: inp.height, priceH: price.height, btnH: btn.height,
+        inpH: inp.height, priceH: price.height, oopH: oop.height, oopW: oop.width, btnH: btn.height,
         btnL: btn.left, btnR: btn.right, inpL: inp.left, inpR: inp.right };
     });
-    ok(tag + 'b ' + vp.w + 'px 导入面板输入/价格框/提交按钮 40px，加书按钮通栏且无横向溢出',
-      addBox.sw <= addBox.cw + 1 && addBox.inpH === 40 && addBox.priceH === 40 && addBox.btnH === 40 &&
+    ok(tag + 'b ' + vp.w + 'px 导入面板输入/价格框/是否绝版/提交按钮 40px，加书按钮通栏且无横向溢出',
+      addBox.sw <= addBox.cw + 1 && addBox.inpH === 40 && addBox.priceH === 40 && addBox.oopH === 40 &&
+      Math.abs(addBox.oopW - (addBox.btnR - addBox.btnL)) < 1 &&
+      addBox.btnH === 40 &&
       Math.abs(addBox.btnL - addBox.contentL) < 0.6 && Math.abs(addBox.btnR - addBox.contentR) < 0.6 &&
       Math.abs(addBox.inpR - addBox.contentR) < 0.6,
       JSON.stringify(addBox));
