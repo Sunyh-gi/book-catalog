@@ -878,7 +878,8 @@
        只剩书目元数据。旧版留在 IndexedDB（booklib.covers）的 dataURL 启动时读进内存并
        清空该库，随后随云同步迁移到 covers/cloud/；读取仍同步走内存 coverCache。 */
     var IDB_NAME = "booklib.covers", IDB_STORE = "covers";
-    var coverCache = {};
+    var coverCache = {};      // 待上传的 dataURL（内存暂存）
+    var coverPreview = {};    // 本轮刚上传成功的 dataURL，仅当前会话预览；等 Pages 部署后再走云端路径
     var idbPromise = null;
     function idb() {
       if (!idbPromise) {
@@ -926,13 +927,15 @@
         });
       }).catch(function () { return null; });
     }
-    /* 封面写入：dataURL 只放内存（云同步上传后换成云端路径）；路径留在 store.cover */
+    /* 封面写入：dataURL 只放内存（云同步上传后换成云端路径 + 会话预览）；路径留在 store.cover */
     function setCover(bid, v) {
       if (v && v.indexOf("data:image/") === 0) {
         coverCache[bid] = v;
+        delete coverPreview[bid];
         delete store.cover[bid];
       } else {
         delete coverCache[bid];
+        delete coverPreview[bid];
         if (v) store.cover[bid] = v; else delete store.cover[bid];
       }
       return Promise.resolve();
@@ -983,11 +986,13 @@
         if (!m) return;
         Object.keys(m).forEach(function (k) { if (!live[k]) { delete m[k]; removed++; } });
       });
-      /* 内存里暂存的旧封面同样跟着书走：删书就不留在内存等待上传 */
-      Object.keys(coverCache).forEach(function (k) {
-        if (live[k]) return;
-        delete coverCache[k];
-        removed++;
+      /* 内存里暂存的封面 / 会话预览同样跟着书走：删书就不留 */
+      [coverCache, coverPreview].forEach(function (m) {
+        Object.keys(m).forEach(function (k) {
+          if (live[k]) return;
+          delete m[k];
+          removed++;
+        });
       });
       return removed;
     }
@@ -1161,9 +1166,10 @@
       closeSortPop();
       renderGrid();
     }
-    /* 封面：内存暂存（待上传 / 旧库迁入）> localStorage 云端路径 / 外链 > books.js 静态值 */
+    /* 封面：待上传内存 > 本轮同步后的会话预览 > localStorage 云端路径 / 外链 > books.js 静态值。
+         会话预览避免刚上传就把 img 切到 Pages 尚未部署出来的 covers/cloud/ 地址而裂图 */
     function coverOf(b) {
-      return coverCache[b.id] || (store.cover && store.cover[b.id]) || b.cover || "";
+      return coverCache[b.id] || coverPreview[b.id] || (store.cover && store.cover[b.id]) || b.cover || "";
     }
     function findBook(id) {
       var list = allBooks();
@@ -1956,7 +1962,8 @@
     function hasLocalData() {
       return !!((store.added && store.added.length) ||
         Object.keys(store.status || {}).length || Object.keys(store.cover || {}).length ||
-        Object.keys(coverCache).length || (store.deleted || []).length);
+        Object.keys(coverCache).length || Object.keys(coverPreview).length ||
+        (store.deleted || []).length);
     }
     function isDirty() {
       try { return localStorage.getItem(DIRTY_KEY) === "1"; } catch (e) { return false; }
@@ -2332,14 +2339,19 @@
           : ghPutFile(cfg, CLOUD_DATA, strToB64(JSON.stringify(payload, null, 2)),
               "sync: 书库云同步 " + payload.savedAt.slice(0, 16).replace("T", " "));
         return putData.then(function () {
-          /* 上传成功（含指纹跳过）后本地不再保留封面原图：丢弃内存 dataURL，改指云端路径 */
+          /* 上传成功（含指纹跳过）后本地不再保留本地文件：原图从待上传队列移入会话预览，
+             书卡当前会话继续显示 dataURL；store.cover 改为云端路径，等 Pages 部署后再无缝接管 */
           var switched = 0;
           jobs.forEach(function (j) {
             if (failed.indexOf(j.bid) > -1) return;
-            if (coverCache[j.bid]) {
+            var dv = coverCache[j.bid];
+            if (dv) {
               delete coverCache[j.bid];
-              store.cover[j.bid] = CLOUD_COVER_DIR + "/" + j.bid + ".jpg";
-              switched++;
+              coverPreview[j.bid] = dv;
+              if (store.cover[j.bid] !== CLOUD_COVER_DIR + "/" + j.bid + ".jpg") {
+                store.cover[j.bid] = CLOUD_COVER_DIR + "/" + j.bid + ".jpg";
+                switched++;
+              }
             }
           });
           if (switched) {
@@ -2378,7 +2390,7 @@
       store.g = p.g || { list: null, map: {} };
       store.deleted = p.deleted || [];
       store.cover = {};
-      coverCache = {};                                     // 硬覆盖：本机封面（含旧 IDB 残留）一并让位给云端
+      coverCache = {}; coverPreview = {};                 // 硬覆盖：本机封面（含旧 IDB 残留）一并让位给云端
       idbRun("readwrite", function (os) { os.clear(); });
       Object.keys(p.cover || {}).forEach(function (bid) { setCover(bid, p.cover[bid]); });
       /* 硬覆盖同属「同步」：新设备自动加载云端书库后不该被标脏、立刻推回一份 */
@@ -2713,12 +2725,13 @@
       compressCover(f, function (dataUrl) {
         inp.value = '';
         if (!dataUrl) { alert('图片读取失败，请换一张试试'); return; }
-        var prevData = coverCache[bid], prevPath = store.cover[bid];
+        var prevData = coverCache[bid], prevPreview = coverPreview[bid], prevPath = store.cover[bid];
         setCover(bid, dataUrl).then(function () {
           /* 元数据写不进去就回滚，避免界面显示已换封面、刷新后又变回去。
-             封面只暂存内存（随后自动云同步上传），回滚恢复上一个内存值 / 旧路径即可 */
+             封面只暂存内存（随后自动云同步上传），回滚恢复上一个内存值 / 会话预览 / 旧路径 */
           if (!saveStore()) {
             if (prevData === undefined) delete coverCache[bid]; else coverCache[bid] = prevData;
+            if (prevPreview === undefined) delete coverPreview[bid]; else coverPreview[bid] = prevPreview;
             if (prevPath === undefined) delete store.cover[bid]; else store.cover[bid] = prevPath;
             return;
           }
