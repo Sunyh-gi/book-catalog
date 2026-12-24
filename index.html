@@ -1848,7 +1848,7 @@
        扩展在平台页设置 data-dzy-helper="1" 并发 dzy-ready；
        导入成功后页面 postMessage {source:"booklib",type:"dzy-lookup",id,isbn,bookId}，
        扩展通过隐藏 iframe 查询后回传 {source:"booklib-helper",type:"dzy-result",id,bookId,status}。
-       页面只回填 outOfPrint（true/false），不阻塞入库；登录失效或失败弹「多抓鱼检索失败 / 去刷新」。 */
+       页面只回填 outOfPrint（true/false），不阻塞入库；登录失效弹「多抓鱼未登录或登录已过期 / 去登录」，其他失败弹「多抓鱼检索失败 / 去刷新」。 */
     var dzyHelperReady = false;
     var dzyAuthExpired = false;
     var dzyPending = {};
@@ -1876,7 +1876,7 @@
         return;
       }
       if (dzyAuthExpired) {
-        dzySetHint("多抓鱼登录已失效，导入后的绝版查询已暂停；请打开多抓鱼登录页重新登录后再导入");
+        dzySetHint("多抓鱼登录已失效，导入后的绝版查询已暂停；请打开多抓鱼登录页重新登录，回来后点「重新检测」继续补查");
         dzySetStatus("需刷新", true, false, "多抓鱼登录已失效");
         return;
       }
@@ -1886,6 +1886,9 @@
     function checkDzyHelper() {
       dzyHelperReady = document.documentElement.getAttribute("data-dzy-helper") === "1";
       dzyAuthExpired = false;
+      /* 重新检测意味着用户可能已重新登录；清空内存排队标记，让 dzy-ready 后的
+         requeryTodayMissingOop() 能重查当天仍缺 outOfPrint 的书。 */
+      oopRequeryQueued = {};
       refreshDzyBridgeUI();
       try { window.postMessage({ source: "booklib", type: "dzy-ping" }, "*"); } catch (e) {}
       setTimeout(refreshDzyBridgeUI, 350);
