@@ -735,7 +735,6 @@
         <p class="note" id="manualNote">选中豆瓣版本后自动填充以下字段；分类、装帧与绝版请手动选择</p>
         <div class="form-grid">
           <div class="m-row"><span class="m-label">书名</span><input class="f-input" id="mTitle" type="text" placeholder="必填"></div>
-          <div class="m-row-empty" aria-hidden="true"></div>
           <div class="m-row"><span class="m-label">副标题</span><input class="f-input" id="mSubtitle" type="text" placeholder="可留空"></div>
           <div class="m-row"><span class="m-label">作者</span><input class="f-input" id="mAuthor" type="text" placeholder="如 [日] 村上春树"></div>
           <div class="m-row"><span class="m-label">译者</span><input class="f-input" id="mTranslator" type="text" placeholder="可留空"></div>
@@ -743,13 +742,12 @@
           <div class="m-row"><span class="m-label">出版年月</span><input class="f-input" id="mYear" type="text" placeholder="如 2021-01"></div>
           <div class="m-row"><span class="m-label">ISBN</span><input class="f-input" id="mIsbn" type="text" placeholder="可留空"></div>
           <div class="m-row"><span class="m-label">页数</span><input class="f-input" id="mPages" type="text" inputmode="numeric" placeholder="可留空"></div>
-          <div class="m-row"><span class="m-label">装帧</span><div class="d-combo" data-optpicker="mBinding" id="mBindingWrap"></div></div>
           <div class="m-row"><span class="m-label">丛书</span><input class="f-input" id="mSeries" type="text" placeholder="可留空"></div>
+          <div class="m-row"><span class="m-label">装帧</span><div class="d-combo" data-optpicker="mBinding" id="mBindingWrap"></div></div>
           <div class="m-row"><span class="m-label">分类</span><div class="d-combo add-cat" data-catpicker="m" id="mCatWrap"></div></div>
-          <div class="m-row"><span class="m-label">定价</span><div class="price-box"><span class="price-yen">￥</span><input class="price-input" id="mPrice" type="text" inputmode="decimal" placeholder="可留空" autocomplete="off"></div></div>
-          <div class="m-row"><span class="m-label">购入价</span><div class="price-box"><span class="price-yen">￥</span><input class="price-input" id="mPurchasePrice" type="text" inputmode="decimal" placeholder="可留空" autocomplete="off"></div></div>
           <div class="m-row"><span class="m-label">绝版</span><div class="d-combo" data-optpicker="mOop" id="mOopWrap"></div></div>
-          <div class="m-row-empty" aria-hidden="true"></div>
+          <div class="m-row"><span class="m-label">定价</span><div class="price-box"><span class="price-yen">￥</span><input class="price-input" id="mPrice" type="text" inputmode="decimal" placeholder="可留空" autocomplete="off"></div></div>
+          <div class="m-row"><span class="m-label">购买价</span><div class="price-box"><span class="price-yen">￥</span><input class="price-input" id="mPurchasePrice" type="text" inputmode="decimal" placeholder="可留空" autocomplete="off"></div></div>
         </div>
         <div class="form-actions">
           <button class="btn-add" id="btnManualAdd">加入书库</button>
@@ -2371,7 +2369,7 @@
         ['丛书', b.series || '—'],
         ['分类', catLabelOf(b)],
         ['定价', priceText(b.price)],
-        ['购入价', priceText(b.purchasePrice)]
+        ['购买价', priceText(b.purchasePrice)]
       ];
       var metaHTML = meta.map(function (m) {
         return '<div class="m-row"><span class="m-label">' + m[0] +
@@ -2435,8 +2433,8 @@
       return copy;
     }
     /* 详情编辑态（2026-12-23 改全宽两列）：不再展示封面，整块换成两列表单。
-       字段 = 查看态列出的全部 + 查看态里被合并/省略的书名、副标题、译者 + 定价/购入价。
-       书名输入框与副标题等宽（都占左列）；右侧留空占位，让其余字段保持原来的两列配对。 */
+       字段 = 查看态列出的全部 + 查看态里被合并/省略的书名、副标题、译者 + 定价/购买价。
+       两列按行排：书名/副标题、作者/译者、出版社/出版年月、ISBN/页数、丛书/装帧、分类/绝版、定价/购买价。 */
     function priceFieldHTML(label, fid, val) {
       return '<div class="m-row"><span class="m-label">' + label + '</span>' +
         '<div class="price-box"><span class="price-yen">￥</span>' +
@@ -2445,8 +2443,7 @@
     }
     function oopFieldHTML(b) {
       var yes = b.outOfPrint === true;
-      return optFieldHTML('绝版', 'edOutOfPrint', 'oop', yes ? '1' : '0', '') +
-        '<div class="m-row-empty" aria-hidden="true"></div>';
+      return optFieldHTML('绝版', 'edOutOfPrint', 'oop', yes ? '1' : '0', '');
     }
     function openDetailEdit(id) {
       var b = findBook(id);
@@ -2459,7 +2456,6 @@
       }
       var rows =
         f('书名', 'edTitle', b.title) +
-        '<div class="m-row-empty" aria-hidden="true"></div>' +
         f('副标题', 'edSubtitle', b.subtitle) +
         f('作者', 'edAuthor', b.author) +
         f('译者', 'edTranslator', b.translator) +
@@ -2467,12 +2463,12 @@
         f('出版年月', 'edPubDate', b.pubDate || (b.year ? String(b.year) : ''), '如 2016-08') +
         f('ISBN', 'edIsbn', b.isbn) +
         f('页数', 'edPages', b.pages ? String(b.pages) : '') +
-        optFieldHTML('装帧', 'edBinding', 'binding', b.binding || '', '选择装帧') +
         f('丛书', 'edSeries', b.series) +
+        optFieldHTML('装帧', 'edBinding', 'binding', b.binding || '', '选择装帧') +
         catFieldHTML(b) +
+        oopFieldHTML(b) +
         priceFieldHTML('定价', 'edPrice', b.price) +
-        priceFieldHTML('购入价', 'edPurchasePrice', b.purchasePrice) +
-        oopFieldHTML(b);
+        priceFieldHTML('购买价', 'edPurchasePrice', b.purchasePrice);
       document.getElementById('detailPanel').innerHTML =
         '<div class="d-head"><h2>编辑图书信息</h2></div>' +
         '<div class="d-hairline"></div>' +
