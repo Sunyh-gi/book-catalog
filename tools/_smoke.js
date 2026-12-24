@@ -14,7 +14,7 @@ const crypto = require('crypto');
 
 const ROOT = path.join(__dirname, '..');   /* 工具在 tools/，项目根在上一层 */
 const EDGE = process.env.EDGE_PATH || 'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe';
-/* 冒烟主流程强制豆瓣离线（svc 指向不存在的端口），避免依赖用户是否启动 tools/_douban_server.py；
+/* 冒烟主流程强制豆瓣离线（svc 指向不存在的端口），避免依赖真实云端；
    在线路径由场景 H 用 mock 服务单独验证 */
 const PAGE_URL = 'file:///' + path.join(ROOT, 'index.html').replace(/\\/g, '/') + '?svc=http://127.0.0.1:59999';
 const MOCK_PORT = 9999;
@@ -397,6 +397,9 @@ async function pickCat(page, c1, c2) {
     mYearPh: document.getElementById('mYear').getAttribute('placeholder'),
     mPricePh: document.getElementById('mPrice').getAttribute('placeholder'),
     mPurchasePh: document.getElementById('mPurchasePrice').getAttribute('placeholder'),
+    mOop: document.getElementById('mOop').value,
+    mOopOpts: [...document.querySelectorAll('#mOop option')].map(o => o.textContent.trim()).join(','),
+    mOopSpan2: getComputedStyle(document.getElementById('mOop')).gridColumn,
     priceBoxes: document.querySelectorAll('#addOverlay .form-grid .price-box').length,
     priceYen: [...document.querySelectorAll('#addOverlay .form-grid .price-yen')].map(x => x.textContent.trim()).join(','),
     gridCols: getComputedStyle(document.querySelector('#addOverlay .form-grid')).gridTemplateColumns,
@@ -419,6 +422,9 @@ async function pickCat(page, c1, c2) {
     addCat0.priceBoxes === 2 && addCat0.priceYen === '￥,￥' &&
     addCat0.mPricePh === '定价（可留空）' && addCat0.mPurchasePh === '购入价（可留空）',
     JSON.stringify(addCat0));
+  ok('D1b2c 手动录入含「是否绝版」选项框（默认否、占满整行）',
+    addCat0.mOop === '0' && addCat0.mOopOpts === '是否绝版：否,是否绝版：是' &&
+    addCat0.mOopSpan2.indexOf('1 / -1') > -1, JSON.stringify(addCat0));
   const cols0 = (addCat0.gridCols || '').split(' ').map(parseFloat);
   ok('D1b3 手动录入表单两列等宽（1fr 1fr）',
     cols0.length === 2 && Math.abs(cols0[0] - cols0[1]) < 0.5 && Math.abs(addCat0.c1w - addCat0.c2w) < 0.5,
@@ -459,12 +465,15 @@ async function pickCat(page, c1, c2) {
   await page.type('#mIsbn', '978-7-5442-5399-4', { delay: 5 });
   await page.type('#mPrice', '68.5', { delay: 5 });
   await page.type('#mPurchasePrice', '32', { delay: 5 });
+  await page.select('#mOop', '1');
   await page.click('#btnManualAdd'); await sleep(300);
   const newBookYM = await page.evaluate(() => {
     const s = JSON.parse(localStorage.getItem('booklib.v1') || '{}');
     const b = (s.added || []).find(x => x.title === '测试新书');
+    const card = b ? [...document.querySelectorAll('.grid .card')].find(c => c.dataset.id === b.id) : null;
     return b ? { year: b.year, pubDate: b.pubDate, subtitle: b.subtitle, publisher: b.publisher,
-      isbn: b.isbn, price: b.price, purchasePrice: b.purchasePrice } : null;
+      isbn: b.isbn, price: b.price, purchasePrice: b.purchasePrice, oop: b.outOfPrint,
+      hasTag: !!(card && card.querySelector('.oop')), tagText: card && card.querySelector('.oop') ? card.querySelector('.oop').textContent : '' } : null;
   });
   ok('D2b 手动录入出版年月 2020-05 → 拆分写入 year=2020 / pubDate=2020-05',
     !!newBookYM && newBookYM.year === 2020 && newBookYM.pubDate === '2020-05', JSON.stringify(newBookYM));
@@ -475,6 +484,9 @@ async function pickCat(page, c1, c2) {
     !!newBookYM && newBookYM.isbn === '9787544253994', JSON.stringify(newBookYM));
   ok('D2e 手动录入定价/购入价保存并归一为两位小数',
     !!newBookYM && newBookYM.price === '68.50' && newBookYM.purchasePrice === '32.00', JSON.stringify(newBookYM));
+  ok('D2f 手动录入选「是」→ outOfPrint:true 并显示绝版标签',
+    !!newBookYM && newBookYM.oop === true && newBookYM.hasTag && newBookYM.tagText === '绝版',
+    JSON.stringify(newBookYM));
   ok('D3 录入后跳到全部视图', (await page.$eval('#pageTitle', n => n.textContent.trim())) === '全部藏书');
   ok('D4 新书出现在网格（全部 11 册）', (await page.$$eval('.grid .card', els => els.length)) === 11);
   await goto_('all', ''); await sleep(200);
@@ -581,6 +593,7 @@ async function pickCat(page, c1, c2) {
       pages: (document.getElementById('edPages') || {}).value || '',
       price: (document.getElementById('edPrice') || {}).value || '',
       purchase: (document.getElementById('edPurchasePrice') || {}).value || '',
+      oop: (document.getElementById('edOutOfPrint') || {}).value || '',
       yen: yen.join(','),
       coverTag: (document.querySelector('#detailPanel .d-cover') || {}).tagName || '',
       fields: document.querySelectorAll('#detailPanel .d-form input.f-input').length,   // 分类选择器是 button + hidden，不计入文本框
@@ -591,10 +604,10 @@ async function pickCat(page, c1, c2) {
       subW: subEl ? subEl.getBoundingClientRect().width : 0,
     };
   });
-  ok('W2 进入编辑态：表单预填原有字段（含定价/购入价）',
+  ok('W2 进入编辑态：表单预填原有字段（含定价/购入价/是否绝版）',
     pre.hasForm && pre.title === '百年孤独' && pre.pub === '南海出版公司' &&
-    pre.pages === '360' && pre.fields === 10 && pre.price === '59.00' && pre.purchase === '25.00',
-    JSON.stringify(pre));
+    pre.pages === '360' && pre.fields === 10 && pre.price === '59.00' && pre.purchase === '25.00' &&
+    pre.oop === '1', JSON.stringify(pre));
   ok('W2b 编辑页无封面、全宽两列表单，书名输入框与副标题等宽，价格框默认显示 ￥',
     pre.coverTag === '' && pre.grid === 'grid' && pre.cols === 2 && !pre.titleSpan2 &&
     Math.abs(pre.titleW - pre.subW) < 0.5 && pre.yen === '￥,￥',
@@ -617,6 +630,7 @@ async function pickCat(page, c1, c2) {
     document.getElementById('edPubDate').value = '2011-07';
     document.getElementById('edPrice').value = '68.5';
     document.getElementById('edPurchasePrice').value = '￥32';
+    document.getElementById('edOutOfPrint').value = '0';
   });
   await page.click('#dEditSave'); await sleep(350);
   const afterSave = await page.$eval('#detailPanel', n => n.textContent);
@@ -629,12 +643,14 @@ async function pickCat(page, c1, c2) {
     const s = JSON.parse(localStorage.getItem('booklib.v1') || '{}');
     const b = (s.added || []).find(x => x.id === 'b-1001');
     return b ? { pub: b.publisher, pages: b.pages, pubDate: b.pubDate, year: b.year,
-      price: b.price, purchasePrice: b.purchasePrice } : null;
+      price: b.price, purchasePrice: b.purchasePrice, oop: b.outOfPrint,
+      hasTag: !!document.querySelector('.grid .card[data-id="b-1001"] .oop') } : null;
   });
-  ok('W6 落盘到 localStorage（含 year 由出版年解出、价格两位小数）',
+  ok('W6 落盘到 localStorage（含 year 由出版年解出、价格两位小数、选「否」撤下绝版）',
     !!stored && stored.pub === '南海出版公司（改）' && stored.pages === 368 &&
     stored.pubDate === '2011-07' && stored.year === 2011 &&
-    stored.price === '68.50' && stored.purchasePrice === '32.00', JSON.stringify(stored));
+    stored.price === '68.50' && stored.purchasePrice === '32.00' &&
+    stored.oop === false && !stored.hasTag, JSON.stringify(stored));
   await page.keyboard.press('Escape'); await sleep(150);
 
   /* 刷新后仍在（持久化），随后还原，避免影响后续场景 */
@@ -642,8 +658,13 @@ async function pickCat(page, c1, c2) {
   await page.type('#searchInput', '百年孤独', { delay: 5 }); await sleep(250);
   await page.click('.grid .card .cover'); await sleep(300);
   const afterReload = await page.$eval('#detailPanel', n => n.textContent);
-  ok('W7 刷新后编辑结果仍在（含购入价）', afterReload.indexOf('南海出版公司（改）') > -1 &&
-    afterReload.indexOf('2011-07') > -1 && afterReload.indexOf('￥32.00') > -1);
+  const afterReloadOop = await page.evaluate(() => ({
+    stored: ((JSON.parse(localStorage.getItem('booklib.v1') || '{}').added || []).find(x => x.id === 'b-1001') || {}).outOfPrint,
+    hasTag: !!document.querySelector('.grid .card[data-id="b-1001"] .oop'),
+  }));
+  ok('W7 刷新后编辑结果仍在（含购入价，绝版标签保持撤下）', afterReload.indexOf('南海出版公司（改）') > -1 &&
+    afterReload.indexOf('2011-07') > -1 && afterReload.indexOf('￥32.00') > -1 &&
+    afterReloadOop.stored === false && !afterReloadOop.hasTag, JSON.stringify(afterReloadOop));
   await page.click('#dEdit'); await sleep(250);
   await page.evaluate(() => {
     document.getElementById('edPublisher').value = '南海出版公司';
@@ -651,12 +672,18 @@ async function pickCat(page, c1, c2) {
     document.getElementById('edPubDate').value = '2011-06';
     document.getElementById('edPrice').value = '59.00';
     document.getElementById('edPurchasePrice').value = '25.00';
+    document.getElementById('edOutOfPrint').value = '1';
   });
   await page.click('#dEditSave'); await sleep(350);
   const afterRestore = await page.$eval('#detailPanel', n => n.textContent);
-  ok('W8 还原出厂值成功',
+  const restoredOop = await page.evaluate(() => ({
+    stored: ((JSON.parse(localStorage.getItem('booklib.v1') || '{}').added || []).find(x => x.id === 'b-1001') || {}).outOfPrint,
+    hasTag: !!document.querySelector('.grid .card[data-id="b-1001"] .oop'),
+  }));
+  ok('W8 还原出厂值成功，选「是」重新加上绝版标签',
     afterRestore.indexOf('南海出版公司') > -1 && afterRestore.indexOf('￥59.00') > -1 &&
-    afterRestore.indexOf('￥25.00') > -1);
+    afterRestore.indexOf('￥25.00') > -1 && restoredOop.stored === true && restoredOop.hasTag,
+    JSON.stringify(restoredOop));
   await page.keyboard.press('Escape'); await sleep(150);
   /* 分类也并入编辑：两级选择器（默认只列一级，悬停/点击一级显二级），随「保存」提交 */
   await page.evaluate(() => {
@@ -922,8 +949,8 @@ async function pickCat(page, c1, c2) {
     badge: document.getElementById('badgeDouban').textContent,
     stepsHidden: document.getElementById('cloudSteps').hidden,
     doubanStepsHidden: document.getElementById('doubanSteps').hidden,
-    dzyStepsHidden: document.getElementById('dzySteps').hidden,
-    dzyTitle: document.querySelector('#dzySec .cloud-sec-title').textContent,
+    hasDzySec: !!document.getElementById('dzySec'),
+    secCount: document.querySelectorAll('#cloudOverlay .cloud-sec').length,
     cloudTitle: document.querySelectorAll('#cloudOverlay .cloud-sec-title')[0].textContent,
     doubanTitle: document.querySelectorAll('#cloudOverlay .cloud-sec-title')[1].textContent,
     subtitle: document.querySelector('#cloudOverlay .add-head p') ? document.querySelector('#cloudOverlay .add-head p').textContent : '',
@@ -932,27 +959,23 @@ async function pickCat(page, c1, c2) {
     noteText: document.getElementById('cloudNote').textContent,
   }));
   ok('S1 云同步弹层可打开（openCloud 未中途抛错）', stS.open, JSON.stringify(stS));
-  ok('S2 弹层初始化跑到底（标题/文案精简 + 三处说明已折叠 + 多抓鱼云端服务标题）',
+  ok('S2 弹层初始化跑到底（标题/文案精简 + 说明已折叠，仅保留云端书库口令与豆瓣云端服务）',
     !!stS.ph && !!stS.badge && stS.stepsHidden === true && stS.doubanStepsHidden === true &&
-    stS.dzyStepsHidden === true && stS.dzyTitle === '多抓鱼云端服务' &&
+    !stS.hasDzySec && stS.secCount === 2 &&
     stS.cloudTitle === '云端书库口令' && stS.doubanTitle === '豆瓣云端服务' &&
     stS.subtitle === '' && stS.hint === '' && stS.noteHidden === true && stS.noteText === '', JSON.stringify(stS));
   await page.click('#doubanFold'); await sleep(100);
-  ok('S2b 点豆瓣云端服务说明展开、再点收起',
+  ok('S2b 点豆瓣云端服务说明展开（仅云端匿名接口）、再点收起',
     await page.evaluate(() => {
       const s = document.getElementById('doubanSteps');
+      const text = s.textContent;
       const open1 = !s.hidden;
       document.getElementById('doubanFold').click();
-      return open1 && s.hidden && document.getElementById('doubanFold').textContent.indexOf('▸') === 0;
+      return open1 && text.indexOf('搜索、封面、入库统一走云端匿名接口') > -1 &&
+        text.indexOf('本机') === -1 && s.hidden && document.getElementById('doubanFold').textContent.indexOf('▸') === 0;
     }));
-  await page.click('#dzyFold'); await sleep(100);
-  ok('S2c 点多抓鱼云端服务说明展开，文案为 Edge 扩展且无油猴字样',
-    await page.evaluate(() => {
-      const s = document.getElementById('dzySteps');
-      const text = document.getElementById('dzyHint').textContent;
-      return !s.hidden && text.indexOf('Edge 扩展') > -1 && text.indexOf('油猴') === -1 &&
-        text.indexOf('Tampermonkey') === -1;
-    }));
+  ok('S2c 云同步弹层不再包含多抓鱼云端服务', await page.evaluate(() =>
+    !document.getElementById('dzySec') && !document.getElementById('dzyFold') && !document.getElementById('btnDzyCheck')));
   await page.keyboard.press('Escape'); await sleep(200);
   ok('S3 Esc 可关闭云同步弹层', await page.evaluate(() => document.getElementById('cloudOverlay').hidden));
 
@@ -1688,7 +1711,7 @@ async function pickCat(page, c1, c2) {
     });
   });
   await page4.close();
-  /* ---------- 场景 X：导入后多抓鱼绝版查询（油猴脚本桥接） ---------- */
+  /* ---------- 场景 X：绝版标签改为手动选择（不再有自动查询/扩展桥接） ---------- */
   const page5 = await browser.newPage();
   const err5 = [];
   page5.on('pageerror', e => err5.push('pageerror: ' + e.message));
@@ -1696,184 +1719,78 @@ async function pickCat(page, c1, c2) {
   await page5.setViewport({ width: 1440, height: 800 });
   await page5.goto(URL_ONLINE, { waitUntil: 'load' });
   await sleep(300);
-  /* 模拟 Tampermonkey 脚本在平台页的桥接层：设置 data-dzy-helper、响应 ping/lookup */
-  await page5.evaluateOnNewDocument(() => {
-    window.__dzyMode = 'ok';
-    window.__dzyLog = [];
-    const setReady = () => {
-      document.documentElement.setAttribute('data-dzy-helper', '1');
-      window.postMessage({ source: 'booklib-helper', type: 'dzy-ready' }, '*');
-    };
-    if (document.documentElement) setReady();
-    else document.addEventListener('DOMContentLoaded', setReady);
-    setTimeout(setReady, 100);
-    window.addEventListener('message', ev => {
-      const d = ev && ev.data;
-      if (!d || typeof d !== 'object' || d.source !== 'booklib') return;
-      if (d.type === 'dzy-ping') { setReady(); return; }
-      if (d.type !== 'dzy-lookup') return;
-      window.__dzyLog.push({ id: d.id, isbn: d.isbn, bookId: d.bookId });
-      setTimeout(() => {
-        const mode = window.__dzyMode || 'ok';
-        const res = { source: 'booklib-helper', type: 'dzy-result', id: d.id, bookId: d.bookId };
-        if (mode === 'ok') {
-          if (d.isbn === '9787307223950') { res.status = 'out_of_print'; res.outOfPrint = true; }
-          else { res.status = 'in_print'; res.outOfPrint = false; }
-        } else if (mode === 'auth') {
-          res.status = 'auth_expired';
-        } else if (mode === 'notfound') {
-          res.status = 'not_found';
-        } else {
-          res.status = 'error'; res.error = 'mock';
-        }
-        window.postMessage(res, '*');
-      }, 80);
-    });
-  });
   cloudFiles['data/library.json'] = JSON.stringify({ status: {}, added: [],
     g: { list: null, map: {} }, deleted: [], cover: {}, savedAt: '2026-01-01T00:00:00.000Z' });
   await page5.evaluate(() => {
     ['booklib.v1', 'booklib.cloud', 'booklib.doubancloud', 'booklib.dirty'].forEach(function (k) {
       localStorage.removeItem(k);
     });
-    localStorage.setItem('booklib.cloud', JSON.stringify({ key: 'test-key' }));
-    localStorage.setItem('booklib.doubancloud', JSON.stringify({ url: 'http://127.0.0.1:9999' }));
   });
   await page5.reload({ waitUntil: 'load' });
   await sleep(900);
-  await page5.click('#btnCloud'); await sleep(500);
-  const x1 = await page5.evaluate(() => {
-    const btn = document.getElementById('btnDzyCheck');
-    const sec = document.getElementById('dzySec');
-    const bottom = sec ? sec.querySelector('.dzy-bottom') : null;
-    return {
-      open: !document.getElementById('cloudOverlay').hidden,
-      hasSec: !!sec,
-      hasCookieInput: !!document.getElementById('dzyCookie'),
-      badge: document.getElementById('badgeDzy').textContent,
-      dot: document.getElementById('dzyDot').className,
-      text: document.getElementById('dzyStatusText').textContent,
-      sectionText: sec ? sec.textContent : '',
-      bottomFirst: bottom ? bottom.firstElementChild.id : '',
-      bottomLast: bottom ? bottom.lastElementChild.id : '',
-      btnText: btn ? btn.textContent : '',
-      btnBg: btn ? getComputedStyle(btn).backgroundColor : '',
-      btnBorder: btn ? getComputedStyle(btn).borderTopColor : '',
-    };
-  });
-  ok('X1 云同步弹层多抓鱼云端服务显示扩展已连接（B 方案单行状态、说明在左登录在右、无 Cookie 输入框、重新检测按钮）',
-    x1.open && x1.hasSec && !x1.hasCookieInput && x1.badge === '已启用' &&
-    x1.dot.indexOf('off') === -1 && x1.text === '扩展已连接' &&
-    x1.sectionText.indexOf('浏览器内查询正常') === -1 &&
-    x1.bottomFirst === 'dzyFold' && x1.bottomLast === 'btnDzyLogin' &&
-    x1.btnText === '重新检测' &&
-    x1.btnBg === 'rgb(255, 255, 255)' && x1.btnBorder === 'rgb(220, 220, 220)', JSON.stringify(x1));
+  await page5.click('#btnCloud'); await sleep(400);
+  const x1 = await page5.evaluate(() => ({
+    open: !document.getElementById('cloudOverlay').hidden,
+    hasDzySec: !!document.getElementById('dzySec'),
+    hasDzyFold: !!document.getElementById('dzyFold'),
+    hasDzyCheck: !!document.getElementById('btnDzyCheck'),
+    secTitles: [...document.querySelectorAll('#cloudOverlay .cloud-sec-title')].map(x => x.textContent.trim()).join(','),
+    hasToast: !!document.getElementById('oopToast'),
+  }));
+  ok('X1 云同步弹层仅剩「云端书库口令 / 豆瓣云端服务」，无多抓鱼服务区与提示条',
+    x1.open && !x1.hasDzySec && !x1.hasDzyFold && !x1.hasDzyCheck &&
+    x1.secTitles === '云端书库口令,豆瓣云端服务' && !x1.hasToast, JSON.stringify(x1));
   await page5.keyboard.press('Escape'); await sleep(200);
 
-  const addManualBook = async (title, isbn) => {
-    await page5.click('#btnAdd'); await sleep(200);
+  const addBook = async (title, oopVal) => {
+    await page5.click('#btnAdd');
+    await page5.waitForFunction(() => !document.getElementById('addOverlay').hidden);
+    await sleep(200);
     await page5.type('#mTitle', title);
-    await page5.type('#mIsbn', isbn);
-    await page5.click('#btnManualAdd'); await sleep(700);
+    if (oopVal) await page5.select('#mOop', oopVal);
+    await page5.click('#btnManualAdd');
+    await page5.waitForFunction(() => document.getElementById('addOverlay').hidden);
+    await sleep(200);
   };
-  await addManualBook('绝版查询测试书', '978-7-307-22395-0');
-  const x2 = await page5.evaluate(() => {
+  const bookState = title => page5.evaluate(t => {
     const s = JSON.parse(localStorage.getItem('booklib.v1') || '{}');
-    const b = (s.added || []).find(x => x.title === '绝版查询测试书') || {};
+    const b = (s.added || []).find(x => x.title === t) || {};
     const card = [...document.querySelectorAll('.grid .card')].find(c => c.dataset.id === b.id);
     const tag = card && card.querySelector('.oop');
-    return { oop: b.outOfPrint, hasTag: !!tag, tagText: tag ? tag.textContent : '',
-      log: window.__dzyLog || [] };
-  });
-  ok('X2 导入带连字符 ISBN → 清洗后发给助手查询并回填绝版标签',
-    x2.oop === true && x2.hasTag && x2.tagText === '绝版' &&
-    x2.log.some(l => l.isbn === '9787307223950'), JSON.stringify(x2));
+    return { id: b.id, oop: b.outOfPrint, hasTag: !!tag, tagText: tag ? tag.textContent : '' };
+  }, title);
 
-  await addManualBook('非绝版查询测试书', '9787510057779');
-  const x3 = await page5.evaluate(() => {
-    const s = JSON.parse(localStorage.getItem('booklib.v1') || '{}');
-    const b = (s.added || []).find(x => x.title === '非绝版查询测试书') || {};
-    const card = [...document.querySelectorAll('.grid .card')].find(c => c.dataset.id === b.id);
-    return { oop: b.outOfPrint, hasTag: !!(card && card.querySelector('.oop')) };
-  });
-  ok('X3 助手明确回传未绝版 → 写 outOfPrint:false 且不显示标签',
+  await addBook('手动绝版测试书', '1');
+  const x2 = await bookState('手动绝版测试书');
+  ok('X2 手动录入选「是」→ outOfPrint:true，书卡显示绝版标签',
+    x2.oop === true && x2.hasTag && x2.tagText === '绝版', JSON.stringify(x2));
+
+  await addBook('手动非绝版测试书', '');
+  const x3 = await bookState('手动非绝版测试书');
+  ok('X3 手动录入默认「否」→ outOfPrint:false，不显示绝版标签',
     x3.oop === false && !x3.hasTag, JSON.stringify(x3));
 
-  await page5.evaluate(() => { window.__dzyMode = 'auth'; });
-  await addManualBook('失效提醒测试书', '9787559848048');
-  await sleep(300);
-  const x4 = await page5.evaluate(() => {
-    const t = document.getElementById('oopToast');
-    return {
-      visible: !!(t && !t.hidden), text: t ? t.textContent : '',
-      gap: t ? getComputedStyle(t).columnGap : '',
-      msg: t && t.querySelector('.oop-msg') ? t.querySelector('.oop-msg').textContent.trim() : '',
-      act: t && t.querySelector('.oop-act') ? t.querySelector('.oop-act').textContent.trim() : '',
-    };
-  });
-  ok('X4 多抓鱼登录失效 → 导入后弹底部提醒（多抓鱼未登录或登录已过期 / 去登录，间距 8px）',
-    x4.visible && x4.msg === '多抓鱼未登录或登录已过期' && x4.act === '去登录' && x4.gap === '8px',
-    JSON.stringify(x4));
+  await page5.evaluate(() => {
+    const card = [...document.querySelectorAll('.grid .card')].find(c => c.querySelector('.c-title').childNodes[0].textContent.trim() === '手动绝版测试书');
+    if (card) card.querySelector('.cover').click();
+  }); await sleep(300);
+  await page5.click('#dEdit'); await sleep(250);
+  const x4pre = await page5.$eval('#edOutOfPrint', n => n.value);
+  ok('X4 详情编辑卡片含「是否绝版」选项且预填当前值「是」', x4pre === '1', x4pre);
+  await page5.select('#edOutOfPrint', '0');
+  await page5.click('#dEditSave'); await sleep(350);
+  const x4no = await bookState('手动绝版测试书');
+  ok('X4b 编辑选「否」保存 → outOfPrint:false 且绝版标签撤下',
+    x4no.oop === false && !x4no.hasTag, JSON.stringify(x4no));
+  await page5.click('#dEdit'); await sleep(250);
+  await page5.select('#edOutOfPrint', '1');
+  await page5.click('#dEditSave'); await sleep(350);
+  const x4yes = await bookState('手动绝版测试书');
+  ok('X4c 编辑再选「是」保存 → outOfPrint:true 且绝版标签恢复',
+    x4yes.oop === true && x4yes.hasTag && x4yes.tagText === '绝版', JSON.stringify(x4yes));
+  await page5.keyboard.press('Escape'); await sleep(150);
 
-  await page5.evaluate(() => { window.__oopened = ''; window.open = (u) => { window.__oopened = String(u || ''); return null; }; });
-  await page5.click('#oopToastAct'); await sleep(300);
-  const x5a = await page5.evaluate(() => ({
-    toastHidden: document.getElementById('oopToast').hidden,
-    cloudOpen: !document.getElementById('cloudOverlay').hidden,
-    opened: window.__oopened,
-  }));
-  ok('X5a 点「去登录」关闭提醒并打开多抓鱼登录入口，不误开云同步弹层',
-    x5a.toastHidden && !x5a.cloudOpen && x5a.opened === 'https://www.duozhuayu.com/search', JSON.stringify(x5a));
-
-  await page5.click('#btnCloud'); await sleep(500);
-  const x5 = await page5.evaluate(() => ({
-    cloudOpen: !document.getElementById('cloudOverlay').hidden,
-    badge: document.getElementById('badgeDzy').textContent,
-    dotOff: document.getElementById('dzyDot').className.indexOf('off') > -1,
-    status: document.getElementById('dzyStatusText').textContent,
-    hint: document.getElementById('dzyHint').textContent,
-  }));
-  ok('X5 云同步弹层显示多抓鱼登录已失效：需刷新灰点 + 提示重新登录',
-    x5.cloudOpen && x5.badge === '需刷新' && x5.dotOff &&
-    x5.status === '多抓鱼登录已失效' && x5.hint.indexOf('重新登录') > -1, JSON.stringify(x5));
-
-  await page5.keyboard.press('Escape'); await sleep(200);
-  await page5.evaluate(() => { window.__dzyMode = 'ok'; });
-  await addManualBook('恢复查询测试书', '9787536692930');
-  await page5.click('#btnCloud'); await sleep(500);
-  await page5.click('#btnDzyCheck'); await sleep(500);
-  const x6 = await page5.evaluate(() => {
-    const s = JSON.parse(localStorage.getItem('booklib.v1') || '{}');
-    const b = (s.added || []).find(x => x.title === '恢复查询测试书') || {};
-    const card = [...document.querySelectorAll('.grid .card')].find(c => c.dataset.id === b.id);
-    return {
-      oop: b.outOfPrint,
-      hasTag: !!(card && card.querySelector('.oop')),
-      badge: document.getElementById('badgeDzy').textContent,
-      dot: document.getElementById('dzyDot').className,
-      status: document.getElementById('dzyStatusText').textContent,
-      sectionText: document.getElementById('dzySec').textContent,
-    };
-  });
-  ok('X6 登录恢复后再导入 → 查询成功并恢复已启用绿点',
-    x6.oop === false && !x6.hasTag && x6.badge === '已启用' &&
-    x6.dot.indexOf('off') === -1 && x6.status === '扩展已连接' &&
-    x6.sectionText.indexOf('浏览器内查询正常') === -1, JSON.stringify(x6));
-
-  await page5.keyboard.press('Escape'); await sleep(200);
-  await page5.evaluate(() => { window.__dzyMode = 'notfound'; });
-  await addManualBook('查无结果测试书', '9780000000000');
-  const x7 = await page5.evaluate(() => {
-    const s = JSON.parse(localStorage.getItem('booklib.v1') || '{}');
-    const b = (s.added || []).find(x => x.title === '查无结果测试书') || {};
-    const t = document.getElementById('oopToast');
-    return { hasOop: Object.prototype.hasOwnProperty.call(b, 'outOfPrint'),
-      toastVisible: !!(t && !t.hidden) };
-  });
-  ok('X7 多抓鱼查无此书 → 不写 outOfPrint、不弹失败提醒',
-    !x7.hasOop && !x7.toastVisible, JSON.stringify(x7));
-
-  ok('X8 多抓鱼链路无 JS 报错', err5.filter(function (e) {
+  ok('X5 手动绝版链路无 JS 报错', err5.filter(function (e) {
     return e.indexOf('ERR_CONNECTION_REFUSED') === -1 && e.indexOf('Failed to load resource') === -1;
   }).length === 0, err5.join(' | ').slice(0, 300));
   await page5.evaluate(() => {
