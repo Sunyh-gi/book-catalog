@@ -1384,7 +1384,7 @@
         '<div class="c-meta">' +
         '<span class="c-author">' + esc(b.author) + '</span>' +
         '<span class="c-douban' + (rating ? '' : ' unrated') + '">' +
-        '<img class="db-logo" src="douban-logo.png" alt=""><span class="c-rating">' + ratingHtml + '</span></span>' +
+        '<img class="db-logo" src="assets/douban-logo.png" alt=""><span class="c-rating">' + ratingHtml + '</span></span>' +
         dot +
         '</div>' +
         '</div></article>';
@@ -2465,18 +2465,18 @@
       var buyHTML = '';
       if (b.doubanUrl) {
         buyHTML += '<a class="d-buy-btn" id="dDoubanLink" href="' + esc(b.doubanUrl) +
-          '" target="_blank" rel="noopener" title="在豆瓣查看">去<img class="d-buy-logo" src="douban-round-logo.png" alt="">查看</a>';
+          '" target="_blank" rel="noopener" title="在豆瓣查看">去<img class="d-buy-logo" src="assets/douban-round-logo.png" alt="">查看</a>';
       } else {
-        buyHTML += '<span class="d-buy-btn disabled" id="dDoubanLink" aria-disabled="true" title="暂无豆瓣页面">去<img class="d-buy-logo" src="douban-round-logo.png" alt="">查看</span>';
+        buyHTML += '<span class="d-buy-btn disabled" id="dDoubanLink" aria-disabled="true" title="暂无豆瓣页面">去<img class="d-buy-logo" src="assets/douban-round-logo.png" alt="">查看</span>';
       }
       if (isbn) {
         buyHTML += '<a class="d-buy-btn" id="dDzyBuy" href="https://www.duozhuayu.com/search/book/' +
-          encodeURIComponent(isbn) + '" target="_blank" rel="noopener" title="在多抓鱼搜索购买">去<img class="d-buy-logo" src="duozhuayu-logo.png" alt="">购买</a>' +
+          encodeURIComponent(isbn) + '" target="_blank" rel="noopener" title="在多抓鱼搜索购买">去<img class="d-buy-logo" src="assets/duozhuayu-logo.png" alt="">购买</a>' +
           '<a class="d-buy-btn" id="dKongfzBuy" href="https://search.kongfz.com/booklib/?keyword=' +
-          encodeURIComponent(isbn) + '" target="_blank" rel="noopener" title="在孔夫子旧书网搜索购买">去<img class="d-buy-logo" src="kongfz-logo.png" alt="">购买</a>';
+          encodeURIComponent(isbn) + '" target="_blank" rel="noopener" title="在孔夫子旧书网搜索购买">去<img class="d-buy-logo" src="assets/kongfz-logo.png" alt="">购买</a>';
       } else {
-        buyHTML += '<span class="d-buy-btn disabled" id="dDzyBuy" aria-disabled="true" title="缺少 ISBN">去<img class="d-buy-logo" src="duozhuayu-logo.png" alt="">购买</span>' +
-          '<span class="d-buy-btn disabled" id="dKongfzBuy" aria-disabled="true" title="缺少 ISBN">去<img class="d-buy-logo" src="kongfz-logo.png" alt="">购买</span>';
+        buyHTML += '<span class="d-buy-btn disabled" id="dDzyBuy" aria-disabled="true" title="缺少 ISBN">去<img class="d-buy-logo" src="assets/duozhuayu-logo.png" alt="">购买</span>' +
+          '<span class="d-buy-btn disabled" id="dKongfzBuy" aria-disabled="true" title="缺少 ISBN">去<img class="d-buy-logo" src="assets/kongfz-logo.png" alt="">购买</span>';
       }
       document.getElementById('detailPanel').innerHTML =
         '<div class="d-row">' + cover +
