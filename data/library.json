@@ -3891,6 +3891,30 @@
       "addedAt": "2026-12-24",
       "doubanUrl": "https://book.douban.com/subject/30438786/",
       "cover": ""
+    },
+    {
+      "id": "b-1798124470692",
+      "title": "人文地理学通识",
+      "author": "詹姆斯•M. 鲁宾斯坦",
+      "translator": "罗爽",
+      "subtitle": "全彩插图•第12版",
+      "rating": "8.3",
+      "publisher": "郑州大学出版社",
+      "year": 2021,
+      "pubDate": "2021-12",
+      "pages": 572,
+      "binding": "精装",
+      "price": "228.00",
+      "purchasePrice": null,
+      "isbn": "9787564580070",
+      "cat1": "",
+      "cat2": "",
+      "series": "",
+      "outOfPrint": false,
+      "status": "pending",
+      "addedAt": "2026-12-24",
+      "doubanUrl": "https://book.douban.com/subject/35705620/",
+      "cover": ""
     }
   ],
   "g": {
@@ -4131,7 +4155,8 @@
     "b-1798105936773": "covers/cloud/b-1798105936773.jpg",
     "b-1798106140440": "covers/cloud/b-1798106140440.jpg",
     "b-1798108268077": "covers/cloud/b-1798108268077.jpg",
-    "b-1798119676714": "covers/cloud/b-1798119676714.jpg"
+    "b-1798119676714": "covers/cloud/b-1798119676714.jpg",
+    "b-1798124470692": "covers/cloud/b-1798124470692.jpg"
   },
-  "savedAt": "2026-12-24T13:43:02.024Z"
+  "savedAt": "2026-12-24T15:01:16.382Z"
 }
