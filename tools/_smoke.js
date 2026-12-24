@@ -1811,21 +1811,30 @@ async function pickCat(page, c1, c2) {
       act: t && t.querySelector('.oop-act') ? t.querySelector('.oop-act').textContent.trim() : '',
     };
   });
-  ok('X4 多抓鱼登录失效 → 导入后弹底部提醒（多抓鱼检索失败 / 去刷新，间距 8px）',
-    x4.visible && x4.msg === '多抓鱼检索失败' && x4.act === '去刷新' && x4.gap === '8px',
+  ok('X4 多抓鱼登录失效 → 导入后弹底部提醒（多抓鱼未登录或登录已过期 / 去登录，间距 8px）',
+    x4.visible && x4.msg === '多抓鱼未登录或登录已过期' && x4.act === '去登录' && x4.gap === '8px',
     JSON.stringify(x4));
 
-  await page5.click('#oopToastAct'); await sleep(500);
-  const x5 = await page5.evaluate(() => ({
+  await page5.evaluate(() => { window.__oopened = ''; window.open = (u) => { window.__oopened = String(u || ''); return null; }; });
+  await page5.click('#oopToastAct'); await sleep(300);
+  const x5a = await page5.evaluate(() => ({
     toastHidden: document.getElementById('oopToast').hidden,
+    cloudOpen: !document.getElementById('cloudOverlay').hidden,
+    opened: window.__oopened,
+  }));
+  ok('X5a 点「去登录」关闭提醒并打开多抓鱼登录入口，不误开云同步弹层',
+    x5a.toastHidden && !x5a.cloudOpen && x5a.opened === 'https://www.duozhuayu.com/search', JSON.stringify(x5a));
+
+  await page5.click('#btnCloud'); await sleep(500);
+  const x5 = await page5.evaluate(() => ({
     cloudOpen: !document.getElementById('cloudOverlay').hidden,
     badge: document.getElementById('badgeDzy').textContent,
     dotOff: document.getElementById('dzyDot').className.indexOf('off') > -1,
     status: document.getElementById('dzyStatusText').textContent,
     hint: document.getElementById('dzyHint').textContent,
   }));
-  ok('X5 点「去刷新」关闭提醒并打开云同步弹层：需刷新灰点 + 提示重新登录',
-    x5.toastHidden && x5.cloudOpen && x5.badge === '需刷新' && x5.dotOff &&
+  ok('X5 云同步弹层显示多抓鱼登录已失效：需刷新灰点 + 提示重新登录',
+    x5.cloudOpen && x5.badge === '需刷新' && x5.dotOff &&
     x5.status === '多抓鱼登录已失效' && x5.hint.indexOf('重新登录') > -1, JSON.stringify(x5));
 
   await page5.keyboard.press('Escape'); await sleep(200);
