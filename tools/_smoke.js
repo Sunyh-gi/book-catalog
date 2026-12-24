@@ -397,9 +397,16 @@ async function pickCat(page, c1, c2) {
     mYearPh: document.getElementById('mYear').getAttribute('placeholder'),
     mPricePh: document.getElementById('mPrice').getAttribute('placeholder'),
     mPurchasePh: document.getElementById('mPurchasePrice').getAttribute('placeholder'),
+    mBinding: document.getElementById('mBinding').value,
+    mBindingText: document.querySelector('#mBindingBtn .d-combo-text').textContent.trim(),
+    mBindingPh: document.querySelector('#mBindingBtn .d-combo-text').classList.contains('is-placeholder'),
+    mBindingOpts: [...document.querySelectorAll('#mBindingPop .opt-item')].map(o => o.textContent.trim()).join(','),
     mOop: document.getElementById('mOop').value,
-    mOopOpts: [...document.querySelectorAll('#mOop option')].map(o => o.textContent.trim()).join(','),
-    mOopSpan2: getComputedStyle(document.getElementById('mOop')).gridColumn,
+    mOopText: document.querySelector('#mOopBtn .d-combo-text').textContent.trim(),
+    mOopOpts: [...document.querySelectorAll('#mOopPop .opt-item')].map(o => o.textContent.trim()).join(','),
+    mOopTag: document.getElementById('mOop').tagName,
+    mOopBtnTag: document.getElementById('mOopBtn').tagName,
+    labels: [...document.querySelectorAll('#addOverlay .form-grid > .m-row > .m-label')].map(x => x.textContent.trim()).join(','),
     priceBoxes: document.querySelectorAll('#addOverlay .form-grid .price-box').length,
     priceYen: [...document.querySelectorAll('#addOverlay .form-grid .price-yen')].map(x => x.textContent.trim()).join(','),
     gridCols: getComputedStyle(document.querySelector('#addOverlay .form-grid')).gridTemplateColumns,
@@ -409,30 +416,71 @@ async function pickCat(page, c1, c2) {
     sIsbnL: document.getElementById('addIsbn').getBoundingClientRect().left,
     sIsbnW: document.getElementById('addIsbn').getBoundingClientRect().width,
     mTitleR: document.getElementById('mTitle').getBoundingClientRect().right,
-    mSubL: document.getElementById('mSubtitle').getBoundingClientRect().left,
+    mSubL: document.getElementById('mSubtitle').closest('.m-row').getBoundingClientRect().left,
+    mSubR: document.getElementById('mSubtitle').closest('.m-row').getBoundingClientRect().right,
+    mAuthorL: document.getElementById('mAuthor').closest('.m-row').getBoundingClientRect().left,
+    mTitleL: document.getElementById('mTitle').closest('.m-row').getBoundingClientRect().left,
+    gridL: document.querySelector('#addOverlay .form-grid').getBoundingClientRect().left,
+    gridW: document.querySelector('#addOverlay .form-grid').getBoundingClientRect().width,
   }));
   ok('D1b 导入图书分类默认为空，占位显示「选择分类」（与其他输入框 placeholder 同款浅灰）',
     addCat0.v1 === '' && addCat0.v2 === '' && addCat0.text === '选择分类' && addCat0.ph,
     JSON.stringify(addCat0));
   ok('D1b2 标题/副标题/出版社/出版年月输入框占位正确',
-    addCat0.mTitlePh === '标题（必填）' && addCat0.mSubPh === '副标题（可留空）' &&
-    addCat0.mPubPh === '出版社（可留空）' && addCat0.mYearPh === '出版年月，如 2021-01',
+    addCat0.mTitlePh === '必填' && addCat0.mSubPh === '可留空' &&
+    addCat0.mPubPh === '可留空' && addCat0.mYearPh === '如 2021-01',
     JSON.stringify(addCat0));
   ok('D1b2b 手动录入含定价/购入价两个 ￥ 输入框',
     addCat0.priceBoxes === 2 && addCat0.priceYen === '￥,￥' &&
-    addCat0.mPricePh === '定价（可留空）' && addCat0.mPurchasePh === '购入价（可留空）',
+    addCat0.mPricePh === '可留空' && addCat0.mPurchasePh === '可留空',
     JSON.stringify(addCat0));
-  ok('D1b2c 手动录入含「是否绝版」选项框（默认否、占满整行）',
-    addCat0.mOop === '0' && addCat0.mOopOpts === '是否绝版：否,是否绝版：是' &&
-    addCat0.mOopSpan2.indexOf('1 / -1') > -1, JSON.stringify(addCat0));
+  ok('D1b2c 手动录入含「绝版」圆角选择器（隐藏值 0、显示否、选项 否/是）',
+    addCat0.mOop === '0' && addCat0.mOopText === '否' && addCat0.mOopOpts === '否,是' &&
+    addCat0.mOopTag === 'INPUT' && addCat0.mOopBtnTag === 'BUTTON' &&
+    addCat0.labels.indexOf('绝版') > -1, JSON.stringify(addCat0));
+  ok('D1b2d 手动录入含「装帧」选择器（默认占位、选项 平装/精装）',
+    addCat0.mBinding === '' && addCat0.mBindingText === '选择装帧' && addCat0.mBindingPh &&
+    addCat0.mBindingOpts === '平装,精装', JSON.stringify(addCat0));
+  ok('D1b2e 手动录入字段标签与顺序和详情编辑一致',
+    addCat0.labels === '书名,副标题,作者,译者,出版社,出版年月,ISBN,页数,装帧,丛书,分类,定价,购入价,绝版',
+    addCat0.labels);
+  await page.click('#mOopBtn'); await sleep(150);
+  const optPop0 = await page.evaluate(() => {
+    const pop = document.getElementById('mOopPop'), btn = document.getElementById('mOopBtn');
+    const item = pop.querySelector('.opt-item');
+    return { open: !pop.hidden, popR: getComputedStyle(pop).borderRadius,
+      btnR: getComputedStyle(btn).borderRadius, itemR: getComputedStyle(item).borderRadius,
+      items: [...pop.querySelectorAll('.opt-item')].map(x => x.textContent.trim()).join(',') };
+  });
+  ok('D1b2f 绝版选择器弹出层为圆角卡片（触发块/浮层/选项均 12px 圆角，不再是直角系统下拉）',
+    optPop0.open && optPop0.popR === '12px' && optPop0.btnR === '12px' && optPop0.itemR === '12px' &&
+    optPop0.items === '否,是', JSON.stringify(optPop0));
+  await page.click('#mOopPop .opt-item[data-opt-value="0"]'); await sleep(120);
+  await page.click('#mBindingBtn'); await sleep(150);
+  const bindPop0 = await page.evaluate(() => {
+    const pop = document.getElementById('mBindingPop'), btn = document.getElementById('mBindingBtn');
+    const item = pop.querySelector('.opt-item');
+    return { open: !pop.hidden, popR: getComputedStyle(pop).borderRadius,
+      btnR: getComputedStyle(btn).borderRadius, itemR: getComputedStyle(item).borderRadius,
+      items: [...pop.querySelectorAll('.opt-item')].map(x => x.textContent.trim()).join(',') };
+  });
+  ok('D1b2g 装帧选择器弹出层同样为圆角卡片（选项 平装/精装）',
+    bindPop0.open && bindPop0.popR === '12px' && bindPop0.btnR === '12px' && bindPop0.itemR === '12px' &&
+    bindPop0.items === '平装,精装', JSON.stringify(bindPop0));
+  await page.keyboard.press('Escape'); await sleep(150);
   const cols0 = (addCat0.gridCols || '').split(' ').map(parseFloat);
   ok('D1b3 手动录入表单两列等宽（1fr 1fr）',
     cols0.length === 2 && Math.abs(cols0[0] - cols0[1]) < 0.5 && Math.abs(addCat0.c1w - addCat0.c2w) < 0.5,
     JSON.stringify({ cols: addCat0.gridCols, c1: addCat0.c1w, c2: addCat0.c2w }));
-  ok('D1b4 搜索栏书名/ISBN 分界与下方手动录入两列间隙上下对齐',
-    Math.abs(addCat0.sTitleR - addCat0.mTitleR) < 0.5 && Math.abs(addCat0.sIsbnL - addCat0.mSubL) < 0.5 &&
-    addCat0.sIsbnW > 236,
-    JSON.stringify({ sTitleR: addCat0.sTitleR, mTitleR: addCat0.mTitleR, sIsbnL: addCat0.sIsbnL, mSubL: addCat0.mSubL, sIsbnW: addCat0.sIsbnW }));
+  const addColW = (addCat0.gridW - 10) / 2;
+  ok('D1b4 手动录入两列字段网格：书名独占左列，副标题与作者同行分列左右，与详情编辑同构',
+    Math.abs(addCat0.mTitleL - addCat0.gridL) < 0.5 &&
+    Math.abs(addCat0.mSubL - addCat0.gridL) < 0.5 &&
+    Math.abs(addCat0.mSubR - (addCat0.gridL + addColW)) < 0.6 &&
+    Math.abs(addCat0.mAuthorL - (addCat0.gridL + addColW + 10)) < 0.6 &&
+    addColW > 200,
+    JSON.stringify({ gridL: addCat0.gridL, gridW: addCat0.gridW, colW: addColW,
+      titleL: addCat0.mTitleL, subL: addCat0.mSubL, subR: addCat0.mSubR, authorL: addCat0.mAuthorL }));
   await page.click('#mCatBtn'); await sleep(250);
   const addPop0 = await page.evaluate(() => {
     const pop = document.getElementById('mCatPop');
@@ -460,18 +508,24 @@ async function pickCat(page, c1, c2) {
   await page.type('#mTitle', '测试新书', { delay: 5 });
   await page.type('#mSubtitle', '副标题测试', { delay: 5 });
   await page.type('#mAuthor', '测试作者', { delay: 5 });
+  await page.type('#mTranslator', '测试译者', { delay: 5 });
   await page.type('#mPublisher', '测试出版社', { delay: 5 });
   await page.type('#mYear', '2020-05', { delay: 5 });
   await page.type('#mIsbn', '978-7-5442-5399-4', { delay: 5 });
+  await page.type('#mPages', '321', { delay: 5 });
+  await page.click('#mBindingBtn'); await sleep(120);
+  await page.click('#mBindingPop .opt-item[data-opt-value="精装"]'); await sleep(120);
   await page.type('#mPrice', '68.5', { delay: 5 });
   await page.type('#mPurchasePrice', '32', { delay: 5 });
-  await page.select('#mOop', '1');
+  await page.click('#mOopBtn'); await sleep(120);
+  await page.click('#mOopPop .opt-item[data-opt-value="1"]'); await sleep(120);
   await page.click('#btnManualAdd'); await sleep(300);
   const newBookYM = await page.evaluate(() => {
     const s = JSON.parse(localStorage.getItem('booklib.v1') || '{}');
     const b = (s.added || []).find(x => x.title === '测试新书');
     const card = b ? [...document.querySelectorAll('.grid .card')].find(c => c.dataset.id === b.id) : null;
     return b ? { year: b.year, pubDate: b.pubDate, subtitle: b.subtitle, publisher: b.publisher,
+      translator: b.translator, pages: b.pages, binding: b.binding,
       isbn: b.isbn, price: b.price, purchasePrice: b.purchasePrice, oop: b.outOfPrint,
       hasTag: !!(card && card.querySelector('.oop')), tagText: card && card.querySelector('.oop') ? card.querySelector('.oop').textContent : '' } : null;
   });
@@ -479,6 +533,9 @@ async function pickCat(page, c1, c2) {
     !!newBookYM && newBookYM.year === 2020 && newBookYM.pubDate === '2020-05', JSON.stringify(newBookYM));
   ok('D2c 手动录入副标题与出版社写入书籍字段',
     !!newBookYM && newBookYM.subtitle === '副标题测试' && newBookYM.publisher === '测试出版社',
+    JSON.stringify(newBookYM));
+  ok('D2c2 手动录入译者/页数/装帧写入书籍字段',
+    !!newBookYM && newBookYM.translator === '测试译者' && newBookYM.pages === 321 && newBookYM.binding === '精装',
     JSON.stringify(newBookYM));
   ok('D2d 手动录入 ISBN 带连字符自动清洗为纯数字',
     !!newBookYM && newBookYM.isbn === '9787544253994', JSON.stringify(newBookYM));
@@ -593,10 +650,14 @@ async function pickCat(page, c1, c2) {
       pages: (document.getElementById('edPages') || {}).value || '',
       price: (document.getElementById('edPrice') || {}).value || '',
       purchase: (document.getElementById('edPurchasePrice') || {}).value || '',
+      binding: (document.getElementById('edBinding') || {}).value || '',
+      bindingText: document.querySelector('#edBindingBtn .d-combo-text').textContent.trim(),
       oop: (document.getElementById('edOutOfPrint') || {}).value || '',
+      oopText: document.querySelector('#edOutOfPrintBtn .d-combo-text').textContent.trim(),
+      labels: [...document.querySelectorAll('#detailPanel .d-form .m-row > .m-label')].map(x => x.textContent.trim()).join(','),
       yen: yen.join(','),
       coverTag: (document.querySelector('#detailPanel .d-cover') || {}).tagName || '',
-      fields: document.querySelectorAll('#detailPanel .d-form input.f-input').length,   // 分类选择器是 button + hidden，不计入文本框
+      fields: document.querySelectorAll('#detailPanel .d-form input.f-input').length,   // 装帧/绝版为圆角选择器，只有隐藏域；文本输入框 9 个
       grid: fs ? fs.display : '',
       cols: fs ? fs.gridTemplateColumns.trim().split(/\s+/).length : 0,
       titleSpan2: !!(titleRow && titleRow.classList.contains('span2')),
@@ -604,10 +665,14 @@ async function pickCat(page, c1, c2) {
       subW: subEl ? subEl.getBoundingClientRect().width : 0,
     };
   });
-  ok('W2 进入编辑态：表单预填原有字段（含定价/购入价/是否绝版）',
+  ok('W2 进入编辑态：表单预填原有字段（含装帧/定价/购入价/绝版）',
     pre.hasForm && pre.title === '百年孤独' && pre.pub === '南海出版公司' &&
-    pre.pages === '360' && pre.fields === 10 && pre.price === '59.00' && pre.purchase === '25.00' &&
-    pre.oop === '1', JSON.stringify(pre));
+    pre.pages === '360' && pre.fields === 9 && pre.price === '59.00' && pre.purchase === '25.00' &&
+    pre.binding === '精装' && pre.bindingText === '精装' && pre.oop === '1' && pre.oopText === '是',
+    JSON.stringify(pre));
+  ok('W2a 编辑页字段标签与顺序和手动录入一致',
+    pre.labels === '书名,副标题,作者,译者,出版社,出版年月,ISBN,页数,装帧,丛书,分类,定价,购入价,绝版',
+    pre.labels);
   ok('W2b 编辑页无封面、全宽两列表单，书名输入框与副标题等宽，价格框默认显示 ￥',
     pre.coverTag === '' && pre.grid === 'grid' && pre.cols === 2 && !pre.titleSpan2 &&
     Math.abs(pre.titleW - pre.subW) < 0.5 && pre.yen === '￥,￥',
@@ -630,25 +695,29 @@ async function pickCat(page, c1, c2) {
     document.getElementById('edPubDate').value = '2011-07';
     document.getElementById('edPrice').value = '68.5';
     document.getElementById('edPurchasePrice').value = '￥32';
-    document.getElementById('edOutOfPrint').value = '0';
   });
+  await page.click('#edBindingBtn'); await sleep(120);
+  await page.click('#edBindingPop .opt-item[data-opt-value="平装"]'); await sleep(120);
+  await page.click('#edOutOfPrintBtn'); await sleep(120);
+  await page.click('#edOutOfPrintPop .opt-item[data-opt-value="0"]'); await sleep(120);
   await page.click('#dEditSave'); await sleep(350);
   const afterSave = await page.$eval('#detailPanel', n => n.textContent);
-  ok('W5 保存后详情显示新值（价格归一为两位小数）',
+  ok('W5 保存后详情显示新值（装帧选项、价格归一为两位小数）',
     afterSave.indexOf('南海出版公司（改）') > -1 &&
     afterSave.indexOf('368') > -1 && afterSave.indexOf('2011-07') > -1 &&
+    afterSave.indexOf('平装') > -1 &&
     afterSave.indexOf('￥68.50') > -1 && afterSave.indexOf('￥32.00') > -1,
-    afterSave.slice(0, 120));
+    afterSave.slice(0, 180));
   const stored = await page.evaluate(() => {
     const s = JSON.parse(localStorage.getItem('booklib.v1') || '{}');
     const b = (s.added || []).find(x => x.id === 'b-1001');
     return b ? { pub: b.publisher, pages: b.pages, pubDate: b.pubDate, year: b.year,
-      price: b.price, purchasePrice: b.purchasePrice, oop: b.outOfPrint,
+      binding: b.binding, price: b.price, purchasePrice: b.purchasePrice, oop: b.outOfPrint,
       hasTag: !!document.querySelector('.grid .card[data-id="b-1001"] .oop') } : null;
   });
-  ok('W6 落盘到 localStorage（含 year 由出版年解出、价格两位小数、选「否」撤下绝版）',
+  ok('W6 落盘到 localStorage（含 year 由出版年解出、价格两位小数、装帧改平装、选「否」撤下绝版）',
     !!stored && stored.pub === '南海出版公司（改）' && stored.pages === 368 &&
-    stored.pubDate === '2011-07' && stored.year === 2011 &&
+    stored.pubDate === '2011-07' && stored.year === 2011 && stored.binding === '平装' &&
     stored.price === '68.50' && stored.purchasePrice === '32.00' &&
     stored.oop === false && !stored.hasTag, JSON.stringify(stored));
   await page.keyboard.press('Escape'); await sleep(150);
@@ -662,8 +731,8 @@ async function pickCat(page, c1, c2) {
     stored: ((JSON.parse(localStorage.getItem('booklib.v1') || '{}').added || []).find(x => x.id === 'b-1001') || {}).outOfPrint,
     hasTag: !!document.querySelector('.grid .card[data-id="b-1001"] .oop'),
   }));
-  ok('W7 刷新后编辑结果仍在（含购入价，绝版标签保持撤下）', afterReload.indexOf('南海出版公司（改）') > -1 &&
-    afterReload.indexOf('2011-07') > -1 && afterReload.indexOf('￥32.00') > -1 &&
+  ok('W7 刷新后编辑结果仍在（含装帧平装与购入价，绝版标签保持撤下）', afterReload.indexOf('南海出版公司（改）') > -1 &&
+    afterReload.indexOf('2011-07') > -1 && afterReload.indexOf('平装') > -1 && afterReload.indexOf('￥32.00') > -1 &&
     afterReloadOop.stored === false && !afterReloadOop.hasTag, JSON.stringify(afterReloadOop));
   await page.click('#dEdit'); await sleep(250);
   await page.evaluate(() => {
@@ -672,17 +741,22 @@ async function pickCat(page, c1, c2) {
     document.getElementById('edPubDate').value = '2011-06';
     document.getElementById('edPrice').value = '59.00';
     document.getElementById('edPurchasePrice').value = '25.00';
-    document.getElementById('edOutOfPrint').value = '1';
   });
+  await page.click('#edBindingBtn'); await sleep(120);
+  await page.click('#edBindingPop .opt-item[data-opt-value="精装"]'); await sleep(120);
+  await page.click('#edOutOfPrintBtn'); await sleep(120);
+  await page.click('#edOutOfPrintPop .opt-item[data-opt-value="1"]'); await sleep(120);
   await page.click('#dEditSave'); await sleep(350);
   const afterRestore = await page.$eval('#detailPanel', n => n.textContent);
   const restoredOop = await page.evaluate(() => ({
     stored: ((JSON.parse(localStorage.getItem('booklib.v1') || '{}').added || []).find(x => x.id === 'b-1001') || {}).outOfPrint,
+    binding: ((JSON.parse(localStorage.getItem('booklib.v1') || '{}').added || []).find(x => x.id === 'b-1001') || {}).binding,
     hasTag: !!document.querySelector('.grid .card[data-id="b-1001"] .oop'),
   }));
-  ok('W8 还原出厂值成功，选「是」重新加上绝版标签',
-    afterRestore.indexOf('南海出版公司') > -1 && afterRestore.indexOf('￥59.00') > -1 &&
-    afterRestore.indexOf('￥25.00') > -1 && restoredOop.stored === true && restoredOop.hasTag,
+  ok('W8 还原出厂值成功，装帧改回精装且选「是」重新加上绝版标签',
+    afterRestore.indexOf('南海出版公司') > -1 && afterRestore.indexOf('精装') > -1 &&
+    afterRestore.indexOf('￥59.00') > -1 && afterRestore.indexOf('￥25.00') > -1 &&
+    restoredOop.stored === true && restoredOop.binding === '精装' && restoredOop.hasTag,
     JSON.stringify(restoredOop));
   await page.keyboard.press('Escape'); await sleep(150);
   /* 分类也并入编辑：两级选择器（默认只列一级，悬停/点击一级显二级），随「保存」提交 */
@@ -1171,12 +1245,17 @@ async function pickCat(page, c1, c2) {
     y: document.getElementById('mYear').value,
     i: document.getElementById('mIsbn').value,
     s: document.getElementById('mSeries').value,
+    tr: document.getElementById('mTranslator').value,
+    pg: document.getElementById('mPages').value,
+    bd: document.getElementById('mBinding').value,
     p: document.getElementById('mPrice').value,
     pp: document.getElementById('mPurchasePrice').value,
   }));
-  ok('H4 表单自动填充（含标题/副标题/出版社/出版年月/丛书/定价），ISBN 去连字符为纯数字', f.t === '百年孤独' && f.sub === '' &&
-    f.a.indexOf('加西亚') > -1 && f.pub === '南海出版公司' &&
+  ok('H4 表单自动填充（含标题/副标题/作者/译者/出版社/出版年月/丛书/页数/装帧/定价），ISBN 去连字符为纯数字',
+    f.t === '百年孤独' && f.sub === '' &&
+    f.a.indexOf('加西亚') > -1 && f.tr === '范晔' && f.pub === '南海出版公司' &&
     f.y === '2011-06' && f.i === '9787544253994' && f.s === '理想国译丛' &&
+    f.pg === '360' && f.bd === '精装' &&
     f.p === '68.00' && f.pp === '', JSON.stringify(f));
   await page2.click('#btnManualAdd'); await sleep(800);
   ok('H5 录入后跳全部视图', (await page2.$eval('#pageTitle', n => n.textContent.trim())) === '全部藏书');
@@ -1747,7 +1826,10 @@ async function pickCat(page, c1, c2) {
     await page5.waitForFunction(() => !document.getElementById('addOverlay').hidden);
     await sleep(200);
     await page5.type('#mTitle', title);
-    if (oopVal) await page5.select('#mOop', oopVal);
+    if (oopVal) {
+      await page5.click('#mOopBtn'); await sleep(120);
+      await page5.click('#mOopPop .opt-item[data-opt-value="' + oopVal + '"]'); await sleep(120);
+    }
     await page5.click('#btnManualAdd');
     await page5.waitForFunction(() => document.getElementById('addOverlay').hidden);
     await sleep(200);
@@ -1775,15 +1857,22 @@ async function pickCat(page, c1, c2) {
     if (card) card.querySelector('.cover').click();
   }); await sleep(300);
   await page5.click('#dEdit'); await sleep(250);
-  const x4pre = await page5.$eval('#edOutOfPrint', n => n.value);
-  ok('X4 详情编辑卡片含「是否绝版」选项且预填当前值「是」', x4pre === '1', x4pre);
-  await page5.select('#edOutOfPrint', '0');
+  const x4pre = await page5.evaluate(() => ({
+    val: document.getElementById('edOutOfPrint').value,
+    text: document.querySelector('#edOutOfPrintBtn .d-combo-text').textContent.trim(),
+    label: [...document.querySelectorAll('#detailPanel .d-form .m-row > .m-label')].map(x => x.textContent.trim()).filter(x => x === '绝版').length,
+  }));
+  ok('X4 详情编辑卡片含「绝版」圆角选择器且预填当前值「是」',
+    x4pre.val === '1' && x4pre.text === '是' && x4pre.label === 1, JSON.stringify(x4pre));
+  await page5.click('#edOutOfPrintBtn'); await sleep(120);
+  await page5.click('#edOutOfPrintPop .opt-item[data-opt-value="0"]'); await sleep(120);
   await page5.click('#dEditSave'); await sleep(350);
   const x4no = await bookState('手动绝版测试书');
   ok('X4b 编辑选「否」保存 → outOfPrint:false 且绝版标签撤下',
     x4no.oop === false && !x4no.hasTag, JSON.stringify(x4no));
   await page5.click('#dEdit'); await sleep(250);
-  await page5.select('#edOutOfPrint', '1');
+  await page5.click('#edOutOfPrintBtn'); await sleep(120);
+  await page5.click('#edOutOfPrintPop .opt-item[data-opt-value="1"]'); await sleep(120);
   await page5.click('#dEditSave'); await sleep(350);
   const x4yes = await bookState('手动绝版测试书');
   ok('X4c 编辑再选「是」保存 → outOfPrint:true 且绝版标签恢复',
