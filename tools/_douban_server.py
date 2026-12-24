@@ -17,7 +17,7 @@
  *                                       suggest 降级的（缺副标题），页面不可据此判定「无副标题」
  *   GET /fetch?id=6082808           -> 豆瓣条目详情 JSON（与 _douban_cache/<id>.json 同结构）
  *   GET /cover?id=6082808           -> 封面图片字节（服务端带 Referer，绕过豆瓣 418）
- *   GET /save_cover?sid=&book_id=   -> 把封面落到 covers/<book_id>.jpg，并回 dataUrl
+ *   GET /save_cover?sid=&book_id=   -> 只回 dataUrl，不落本地文件（封面随云同步上传到 covers/cloud/）
  *
  * 缓存：条目详情 24h（_douban_cache/<id>.json）、搜索结果 10 分钟（内存）、
  *       封面图落 _douban_cache/covers/<id>.jpg、封面直链记 _douban_cache/_cover_urls.json
@@ -31,7 +31,7 @@
 import base64, json, re, sys, time, urllib.parse, urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-from _douban_fetch import (CACHE, COOKIE_FILE, PARSE_VERSION, ROOT, fetch_image, load_cover_urls,
+from _douban_fetch import (CACHE, COOKIE_FILE, PARSE_VERSION, fetch_image, load_cover_urls,
                            parse_subject, search_subjects)
 
 PORT = int(sys.argv[1]) if len(sys.argv) > 1 else 8765
@@ -244,7 +244,7 @@ class Handler(BaseHTTPRequestHandler):
                 except Exception as e:
                     self._send({"error": "cover failed: %s" % e}, 502)
             elif p == "/save_cover":
-                # 页面入库/补封面：把豆瓣封面落到 covers/<book_id>.jpg
+                # 页面入库/补封面：只回 dataUrl，不在本机落 covers/ 文件
                 sid = (qs.get("sid") or [""])[0].strip()
                 book_id = (qs.get("book_id") or [""])[0].strip()
                 if not sid or not book_id:
@@ -253,12 +253,9 @@ class Handler(BaseHTTPRequestHandler):
                     return self._send({"error": "bad book_id"}, 400)
                 try:
                     body, ctype = cover_bytes(sid)
-                    covers = ROOT / "covers"
-                    covers.mkdir(exist_ok=True)
-                    (covers / (book_id + ".jpg")).write_bytes(body)
-                    # dataUrl 与页面来源无关：线上 Pages / 本地 file:// 均可直接显示
+                    # dataUrl 与页面来源无关：线上 Pages / 本地 file:// 均可先暂存内存，随后云同步
                     data_url = "data:%s;base64," % ctype + base64.b64encode(body).decode()
-                    self._send({"ok": True, "cover": "covers/%s.jpg" % book_id, "dataUrl": data_url})
+                    self._send({"ok": True, "dataUrl": data_url})
                 except Exception as e:
                     self._send({"error": "save_cover failed: %s" % e}, 502)
             else:
