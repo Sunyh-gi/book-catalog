@@ -10,7 +10,7 @@
  * 4) schema：id / title / subtitle / author / translator / publisher / year /
  *    pubDate("YYYY-MM") / pages / binding / isbn / genre / series / status /
  *    addedAt / doubanUrl / cover。
- * 5) cover 留空显示占位封面；豆瓣入库会自动下载到 covers/<id>.jpg。
+ * 5) cover 留空显示占位封面；封面只存云端 covers/cloud/，页面导入时随云同步上传。
  * 6) doubanUrl 豆瓣条目页链接：详情封面隐藏跳转用（无则封面不可点）。
  *    ※ 评分系统已按需求移除，不采集评分/人数/星级分布。
  * ============================================================ */
