@@ -198,7 +198,7 @@ async function pickCat(page, c1, c2) {
     subInfo.metaGap === '6px' && subInfo.metaPad === '0px' &&
     subInfo.metaOrder === 'c-author,c-douban,dot-owned' &&
     subInfo.titleHasDot === false && subInfo.dotInMeta === true &&
-    subInfo.logoFile === 'douban-logo.png' && subInfo.logoW === '10px' && subInfo.logoH === '10px' &&
+    subInfo.logoFile === 'assets/douban-logo.png' && subInfo.logoW === '10px' && subInfo.logoH === '10px' &&
     subInfo.rating === '9.4' &&
     subInfo.authMr === '6px' && subInfo.doubanGap === '4px' && subInfo.doubanMr === '6px' &&
     Math.abs(subInfo.authTy) < 0.01 && Math.abs(subInfo.ratingTy) < 0.01 &&
@@ -511,11 +511,11 @@ async function pickCat(page, c1, c2) {
   ok('G4 详情封面不再跳豆瓣，改为“去豆瓣查看”按钮；多抓鱼/孔网按 ISBN 生成购买链接，三个 logo 均 14×14',
     dLinks.coverTag === 'DIV' && !dLinks.coverHref && dLinks.logos === '14x14,14x14,14x14' &&
     dLinks.d && dLinks.d.tag === 'A' && dLinks.d.href === 'https://book.douban.com/subject/6082808/' &&
-    dLinks.d.target === '_blank' && dLinks.d.logo === 'douban-round-logo.png' &&
+    dLinks.d.target === '_blank' && dLinks.d.logo === 'assets/douban-round-logo.png' &&
     dLinks.z && dLinks.z.href === 'https://www.duozhuayu.com/search/book/9787544253994' &&
-    dLinks.z.logo === 'duozhuayu-logo.png' &&
+    dLinks.z.logo === 'assets/duozhuayu-logo.png' &&
     dLinks.k && dLinks.k.href === 'https://search.kongfz.com/booklib/?keyword=9787544253994' &&
-    dLinks.k.logo === 'kongfz-logo.png', JSON.stringify(dLinks));
+    dLinks.k.logo === 'assets/kongfz-logo.png', JSON.stringify(dLinks));
   await page.keyboard.press('Escape'); await sleep(200);
   ok('G5 Esc 关闭详情', await page.$eval('#detailOverlay', n => n.hidden));
   await page.evaluate(() => {
@@ -1180,9 +1180,9 @@ async function pickCat(page, c1, c2) {
       order: card.querySelector('.c-meta') ? [...card.querySelector('.c-meta').children].map(x => x.className.split(' ')[0]).join(',') : '',
     };
   });
-  ok('H6c 新录入豆瓣版自动保存评分并引用根目录 logo',
+  ok('H6c 新录入豆瓣版自动保存评分并引用 assets logo',
     newMeta.ok && newMeta.rating === '9.3' && newMeta.shown === '9.3' &&
-    newMeta.logo === 'douban-logo.png' &&
+    newMeta.logo === 'assets/douban-logo.png' &&
     newMeta.order.indexOf('c-author,c-douban') === 0,
     JSON.stringify(newMeta));
   await page2.type('#searchInput', '百年孤独'); await sleep(400);
