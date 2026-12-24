@@ -3796,6 +3796,29 @@
       "addedAt": "2026-12-24",
       "doubanUrl": "https://book.douban.com/subject/35331764/",
       "cover": ""
+    },
+    {
+      "id": "b-1798105584694",
+      "title": "永恒的时光之旅",
+      "author": "[日] 星野道夫",
+      "translator": "游韵馨",
+      "subtitle": null,
+      "rating": "8.6",
+      "publisher": "九州出版社",
+      "year": 2025,
+      "pubDate": "2025-09",
+      "pages": 496,
+      "binding": "平装",
+      "price": "88.00",
+      "purchasePrice": null,
+      "isbn": "9787522541631",
+      "cat1": "社会科学",
+      "cat2": "文学",
+      "series": "理想国·星野道夫系列",
+      "status": "pending",
+      "addedAt": "2026-12-24",
+      "doubanUrl": "https://book.douban.com/subject/37449788/",
+      "cover": ""
     }
   ],
   "g": {
@@ -4031,7 +4054,8 @@
     "b-1798013441445": "covers/cloud/b-1798013441445.jpg",
     "b-1798020395969": "covers/cloud/b-1798020395969.jpg",
     "b-1798104628964": "covers/cloud/b-1798104628964.jpg",
-    "b-1798105065767": "covers/cloud/b-1798105065767.jpg"
+    "b-1798105065767": "covers/cloud/b-1798105065767.jpg",
+    "b-1798105584694": "covers/cloud/b-1798105584694.jpg"
   },
-  "savedAt": "2026-12-24T09:37:50.629Z"
+  "savedAt": "2026-12-24T09:46:29.888Z"
 }
