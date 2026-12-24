@@ -1028,8 +1028,9 @@ async function pickCat(page, c1, c2) {
           return res.end(png);
         }
         if (u.pathname === '/save_cover') {
-          var bid = u.searchParams.get('book_id') || 'unknown';
-          return send({ ok: true, cover: 'covers/' + bid + '.jpg' });
+          // 封面只回 dataUrl，不再落本地 covers/ 文件
+          var pngB64 = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
+          return send({ ok: true, dataUrl: 'data:image/png;base64,' + pngB64 });
         }
         if (u.pathname === '/fetch' && u.searchParams.get('id') === '6082808') {
           return send({ id: '6082808', title: '百年孤独', subtitle: null,
@@ -1162,11 +1163,12 @@ async function pickCat(page, c1, c2) {
     const cards = [...document.querySelectorAll('.grid .card')];
     for (const c of cards) {
       const img = c.querySelector('.cover img');
-      if (img && (img.getAttribute('src') || '').indexOf('covers/') === 0) return img.getAttribute('src');
+      const src = img ? (img.getAttribute('src') || '') : '';
+      if (src.indexOf('data:image/') === 0 || src.indexOf('covers/cloud/') === 0) return src;
     }
     return '';
   });
-  ok('H6b 入库自动补封面', newCover.indexOf('covers/') === 0, newCover);
+  ok('H6b 入库自动补封面（同步前暂存内存，不落本机盘）', newCover.indexOf('data:image/') === 0, newCover.slice(0, 40));
   const newMeta = await page2.evaluate(() => {
     const d = JSON.parse(localStorage.getItem('booklib.v1') || '{}');
     const b = (d.added || [])[(d.added || []).length - 1] || {};
@@ -1287,14 +1289,13 @@ async function pickCat(page, c1, c2) {
   ok('Q2 限流时降级候选行不显示副标题（不把「没冒号」当成「没有副标题」）',
     limUI.sub === '', JSON.stringify(limUI));
 
-  /* ---------- 场景 R：封面外置到 IndexedDB ----------
-     上传 / 豆瓣抓取的封面都是 dataURL，base64 比原图胖 33%。localStorage 每源只有约 5MB，
-     实测 60 本书的封面就把它撑满（3.07MB 原图 → 4.09MB base64），于是 saveStore() 抛配额异常、
-     用户看到「保存失败」且改动全丢。现在 dataURL 一律搬进 IndexedDB（配额按磁盘剩余空间算），
-     store.cover 只留「小字符串」（covers/x.jpg 这类路径），读取靠启动时读进内存的 coverCache
-     （coverOf 在渲染路径上，必须同步）。
-     这一场景锁死四件事：旧数据被迁出 localStorage（R1/R2/R5）、路径封面不被误迁（R3）、
-     IDB 里已有的封面首屏就能显示（R4）、删书后 IDB 里的封面跟着清（R6）。 */
+  /* ---------- 场景 R：封面只存云端（本地不落盘、不写 IndexedDB） ----------
+     封面只暂存在内存 coverCache（dataURL），云同步上传成 covers/cloud/<书id>.jpg 后丢弃原图；
+     本地不写 covers/ 目录，也不再把封面写进 IndexedDB。旧版 IndexedDB / localStorage 里遗留的
+     dataURL 启动时读进内存并清空旧库，随后随云同步迁移到云端。
+     这一场景锁死五件事：遗留 dataURL 被清出 localStorage（R1）、云同步前仍能临时显示（R2）、
+     路径封面不被误迁（R3）、旧 IDB 封面读入内存且旧库被清空（R4）、localStorage 体积回落（R5）、
+     删书后不会在本地留下残留封面（R6）。 */
   const TINY = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
   /* 约 159KB 的合成 dataURL：只为撑出「localStorage 曾经装不下」的量级，不要求能解码 */
   const BIG = 'data:image/png;base64,' +
@@ -1369,19 +1370,21 @@ async function pickCat(page, c1, c2) {
       src3: src('b-idb-3'),
     };
   });
-  ok('R1 遗留 dataURL 已迁出 localStorage（cover 里只剩小字符串）',
+  const idbAfterR = await idbKeys();
+  ok('R1 遗留 dataURL 已清出 localStorage（封面只存内存 / 云端）',
     !afterR.lsHasDataUrl && afterR.coverKeys.indexOf('b-idb-1') === -1,
     JSON.stringify(afterR.coverKeys));
-  ok('R2 迁移后封面照常显示（coverOf 从内存缓存读，不依赖 localStorage）',
+  ok('R2 云同步前封面仍能从内存临时显示',
     afterR.src1 === BIG, String(afterR.src1).slice(0, 40));
-  ok('R3 路径封面不被误迁（covers/x.jpg 这类小字符串仍留在 localStorage）',
+  ok('R3 路径封面不被误迁（小字符串仍留在 localStorage）',
     afterR.path2 === 'covers/b-idb-2.jpg', String(afterR.path2));
-  ok('R4 原先就存在 IndexedDB 里的封面，首屏即可显示',
-    afterR.src3 === TINY, String(afterR.src3).slice(0, 40));
+  ok('R4 旧 IndexedDB 封面读入内存并立即清空旧库（本地不再存封面）',
+    afterR.src3 === TINY && Array.isArray(idbAfterR) && idbAfterR.length === 0,
+    JSON.stringify({ src3: String(afterR.src3).slice(0, 24), keys: idbAfterR }));
   ok('R5 localStorage 体积已回落（大 dataURL 不再计入）',
     afterR.raw < 5000, afterR.raw + ' 字节（迁走前约 ' + BIG.length + '）');
 
-  /* 删书 → IDB 里的封面必须跟着清（否则封面库只增不减，等于换了个地方涨） */
+  /* 删书 → 旧封面缓存与列表都跟着清；IndexedDB 保持为空（本地不再存封面） */
   await page2.evaluate(() => {
     const s = JSON.parse(localStorage.getItem('booklib.v1'));
     s.added = s.added.filter(b => b.id !== 'b-idb-4');
@@ -1390,9 +1393,8 @@ async function pickCat(page, c1, c2) {
   await page2.reload({ waitUntil: 'load' });
   await sleep(700);
   const keysAfterDel = await idbKeys();
-  ok('R6 删书后 IndexedDB 里的封面被清掉（不留孤儿）',
-    Array.isArray(keysAfterDel) && keysAfterDel.indexOf('b-idb-4') === -1 &&
-    keysAfterDel.indexOf('b-idb-3') > -1,
+  ok('R6 删书后本地不留封面（IndexedDB 保持为空）',
+    Array.isArray(keysAfterDel) && keysAfterDel.length === 0,
     JSON.stringify(keysAfterDel));
 
   await page2.evaluate(() => { localStorage.removeItem('booklib.v1'); });
@@ -1527,6 +1529,27 @@ async function pickCat(page, c1, c2) {
     noteU1.indexOf('封面：新传 2 张') > -1 && noteU1.indexOf('跳过') === -1, noteU1);
   ok('U1c 三类计数含「未存原图 1 张」（仅云端路径引用也计入总数）',
     noteU1.indexOf('未存原图 1 张') > -1, noteU1);
+  const u1Local = await page4.evaluate(() => new Promise(res => {
+    const s = JSON.parse(localStorage.getItem('booklib.v1') || '{}');
+    const out = { cover: s.cover || {}, keys: [] };
+    const rq = indexedDB.open('booklib.covers', 1);
+    rq.onupgradeneeded = () => { rq.result.createObjectStore('covers'); };
+    rq.onerror = () => res(out);
+    rq.onsuccess = () => {
+      const db = rq.result;
+      const c = db.transaction('covers', 'readonly').objectStore('covers').openCursor();
+      c.onsuccess = () => {
+        const cur = c.result;
+        if (cur) { out.keys.push(cur.key); cur.continue(); } else { db.close(); res(out); }
+      };
+      c.onerror = () => { db.close(); res(out); };
+    };
+  }));
+  ok('U1d 封面同步成功后本地改指云端路径，且 IndexedDB 不再保留原图',
+    u1Local.cover['b-2001'] === 'covers/cloud/b-2001.jpg' &&
+    u1Local.cover['b-2002'] === 'covers/cloud/b-2002.jpg' &&
+    u1Local.keys.length === 0,
+    JSON.stringify(u1Local));
   /* U2 内容没变：封面按指纹跳过、library.json 只差 savedAt → 全程零上传 */
   const b2 = { a: putCount('covers/cloud/b-2001.jpg'), b: putCount('covers/cloud/b-2002.jpg'),
     d: putCount('data/library.json') };
@@ -1540,8 +1563,8 @@ async function pickCat(page, c1, c2) {
   ok('U2b 同步完成后无待同步标记',
     (await page4.evaluate(() => localStorage.getItem('booklib.dirty'))) === null);
   const noteU2 = await page4.evaluate(() => document.getElementById('cloudNote').textContent);
-  ok('U2c 文案 =「云端已是最新 + 比对一致 2 张」，不再出现「跳过」',
-    noteU2.indexOf('云端已是最新') > -1 && noteU2.indexOf('比对一致 2 张') > -1 &&
+  ok('U2c 文案 =「云端已是最新 + 未存原图 3 张」，不再出现「跳过」',
+    noteU2.indexOf('云端已是最新') > -1 && noteU2.indexOf('未存原图 3 张') > -1 &&
     noteU2.indexOf('跳过') === -1, noteU2);
   ok('U2d 同步文案不含 emoji（全项目 UI 无 emoji 口径）',
     !/[\u{1F300}-\u{1FAFF}\u{2705}\u{26A0}\u{2601}]/u.test(noteU2) &&
