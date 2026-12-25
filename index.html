@@ -31,10 +31,7 @@
     --ctrl-on: rgba(255, 255, 255, .50);
     --ctrl-blur: blur(12px) saturate(140%);
     --ctrl-on-ring: inset 0 0 0 var(--border-w) rgba(195, 204, 217, .72), 0 1px 2px rgba(21, 36, 67, .06);
-    --glass-card-bg: linear-gradient(152deg, rgba(255, 255, 255, .86) 0%, rgba(255, 255, 255, .62) 52%, rgba(255, 255, 255, .76) 100%);
-    --glass-card-shadow: 0 18px 40px -22px rgba(21, 44, 70, .30), 0 0 0 1px rgba(255, 255, 255, .90), inset 0 1px 0 rgba(255, 255, 255, .95);
-    --glass-card-shadow-hover: 0 24px 48px -22px rgba(21, 44, 70, .36), 0 0 0 1px rgba(255, 255, 255, .96), inset 0 1px 0 rgba(255, 255, 255, .98);
-    --panel-bg: linear-gradient(152deg, rgba(255, 255, 255, .995) 0%, rgba(249, 251, 255, .985) 52%, rgba(255, 255, 255, .99) 100%);
+        --panel-bg: linear-gradient(152deg, rgba(255, 255, 255, .995) 0%, rgba(249, 251, 255, .985) 52%, rgba(255, 255, 255, .99) 100%);
     --panel-shadow: 0 0 0 1px rgba(255, 255, 255, .90), 0 32px 72px -24px rgba(21, 44, 70, .42), inset 0 1px 0 rgba(255, 255, 255, .96);
     --solid: var(--primary);
     --owned: #34A853;    /* 已购标记（绿点，语义色保留） */
@@ -151,11 +148,10 @@
   .gridwrap::-webkit-scrollbar { display: none; width: 0; height: 0; }
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(156px, 1fr));
     column-gap: 28px; row-gap: 28px; }
-  /* 书卡：晴空玻璃卡（20px 圆角 + 1px 白高光 + 大而淡阴影）；封面本体保持白底直角、图贴底 */
-  .card { display: flex; flex-direction: column; padding: 10px 10px 12px;
-    background: var(--glass-card-bg); border-radius: 20px;
-    box-shadow: var(--glass-card-shadow);
-    transition: transform .18s ease, box-shadow .18s ease; }
+  /* 书卡直接落在晴空底色上，不做独立卡片背景/圆角/投影；封面本体保持白底直角、图贴底 */
+  .card { display: flex; flex-direction: column; padding: 0;
+    background: none; border-radius: 0; box-shadow: none;
+    transition: transform .18s ease; }
   .cover { position: relative; aspect-ratio: 169 / 240; background: #fff;
     overflow: hidden; display: flex; align-items: flex-end; justify-content: center; border-radius: 0; }
   .cover img { max-width: 100%; max-height: 100%; display: block; }
@@ -192,10 +188,7 @@
   .empty-tip { padding: 64px 0 32px; text-align: center; font-size: 12px; color: var(--ink-soft); }
   .error-tip { padding: 64px 0 32px; text-align: center; font-size: 13px; color: var(--ink-muted); line-height: 24px; }
 
-  @media (hover: hover) and (min-width: 1024px) {
-    .card:hover { transform: translateY(-2px); box-shadow: var(--glass-card-shadow-hover); }
-  }
-
+  
   /* ============ 弹层与白色高光毛玻璃面板 ============ */
   .overlay { position: fixed; inset: 0; background: rgba(21, 36, 67, .22);
     display: flex; align-items: center; justify-content: center; z-index: 50;
@@ -519,7 +512,7 @@
       -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
     .cover img { -webkit-touch-callout: none; }
 
-    .card { transition: transform .12s ease, box-shadow .18s ease; }
+    .card { transition: transform .12s ease; }
     .card.pressing { transform: scale(.975); }
     .info:active .c-title { color: var(--ink-strong); }
 
@@ -538,7 +531,7 @@
   @media (max-width: 767px) {
     .grid { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
       column-gap: 14px; row-gap: 22px; }
-    .card { padding: 8px 8px 10px; border-radius: 16px; }
+    .card { padding: 0; border-radius: 0; }
     .topbar h1 { font-size: 19px; line-height: 27px; }
     .info { margin-top: 7px; }
     .c-title { font-size: 13px; line-height: 19px; }
