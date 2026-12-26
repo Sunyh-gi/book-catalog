@@ -3914,6 +3914,30 @@
       "addedAt": "2026-12-24",
       "doubanUrl": "https://book.douban.com/subject/35705620/",
       "cover": ""
+    },
+    {
+      "id": "b-1798310652032",
+      "title": "中国经济 (第2版)",
+      "author": "[美] 巴里·诺顿",
+      "translator": "安佳",
+      "subtitle": "适应与增长",
+      "rating": "9.2",
+      "publisher": "上海人民出版社",
+      "year": 2019,
+      "pubDate": "2019-12",
+      "pages": 604,
+      "binding": "平装",
+      "price": "158.00",
+      "purchasePrice": null,
+      "isbn": "9787208159402",
+      "cat1": "社会科学",
+      "cat2": "经济学",
+      "series": "",
+      "outOfPrint": false,
+      "status": "pending",
+      "addedAt": "2026-12-26",
+      "doubanUrl": "https://book.douban.com/subject/34919491/",
+      "cover": ""
     }
   ],
   "g": {
@@ -4155,7 +4179,8 @@
     "b-1798106140440": "covers/cloud/b-1798106140440.jpg",
     "b-1798108268077": "covers/cloud/b-1798108268077.jpg",
     "b-1798119676714": "covers/cloud/b-1798119676714.jpg",
-    "b-1798124470692": "covers/cloud/b-1798124470692.jpg"
+    "b-1798124470692": "covers/cloud/b-1798124470692.jpg",
+    "b-1798310652032": "covers/cloud/b-1798310652032.jpg"
   },
-  "savedAt": "2026-12-24T15:01:43.592Z"
+  "savedAt": "2026-12-26T18:44:16.935Z"
 }
