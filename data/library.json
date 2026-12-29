@@ -90,7 +90,8 @@
     "b-1797249324931": "owned",
     "b-1793238733500": "owned",
     "b-1794852673883": "owned",
-    "b-1797945062918": "owned"
+    "b-1797945062918": "owned",
+    "b-1792659115887": "owned"
   },
   "added": [
     {
@@ -3956,7 +3957,6 @@
       "cat1": "社会科学",
       "cat2": "历史学",
       "series": "理想国译丛",
-      "outOfPrint": false,
       "status": "pending",
       "addedAt": "2026-12-29",
       "doubanUrl": "https://book.douban.com/subject/34872741/",
@@ -4206,5 +4206,5 @@
     "b-1798310652032": "covers/cloud/b-1798310652032.jpg",
     "b-1798531582401": "covers/cloud/b-1798531582401.jpg"
   },
-  "savedAt": "2026-12-29T08:06:27.624Z"
+  "savedAt": "2026-12-29T08:06:59.866Z"
 }
