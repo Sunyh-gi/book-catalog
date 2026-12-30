@@ -3980,10 +3980,33 @@
       "cat1": "社会科学",
       "cat2": "历史学",
       "series": "",
-      "outOfPrint": false,
       "status": "pending",
       "addedAt": "2026-12-29",
       "doubanUrl": "https://book.douban.com/subject/35388636/",
+      "cover": ""
+    },
+    {
+      "id": "b-1798655716898",
+      "title": "批评官员的尺度",
+      "author": "[美] 安东尼·刘易斯",
+      "translator": "何帆",
+      "subtitle": "《纽约时报》诉警察局长沙利文案",
+      "rating": "8.9",
+      "publisher": "北京大学出版社",
+      "year": 2011,
+      "pubDate": "2011-07",
+      "pages": 356,
+      "binding": "平装",
+      "price": "32.00",
+      "purchasePrice": null,
+      "isbn": "9787301188736",
+      "cat1": "社会科学",
+      "cat2": "法学",
+      "series": "",
+      "outOfPrint": false,
+      "status": "pending",
+      "addedAt": "2026-12-30",
+      "doubanUrl": "https://book.douban.com/subject/6401128/",
       "cover": ""
     }
   ],
@@ -4229,7 +4252,8 @@
     "b-1798124470692": "covers/cloud/b-1798124470692.jpg",
     "b-1798310652032": "covers/cloud/b-1798310652032.jpg",
     "b-1798531582401": "covers/cloud/b-1798531582401.jpg",
-    "b-1798531847987": "covers/cloud/b-1798531847987.jpg"
+    "b-1798531847987": "covers/cloud/b-1798531847987.jpg",
+    "b-1798655716898": "covers/cloud/b-1798655716898.jpg"
   },
-  "savedAt": "2026-12-29T08:10:53.547Z"
+  "savedAt": "2026-12-30T18:35:22.029Z"
 }
