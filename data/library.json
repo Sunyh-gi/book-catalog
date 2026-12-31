@@ -4054,6 +4054,30 @@
       "addedAt": "2026-12-31",
       "doubanUrl": "",
       "cover": ""
+    },
+    {
+      "id": "b-1798704119255",
+      "title": "一个“做题家”的出走",
+      "author": "张阳",
+      "translator": "",
+      "subtitle": "融不进的城，回不去的乡",
+      "rating": "8.5",
+      "publisher": "湖南教育出版社",
+      "year": 2026,
+      "pubDate": "2026-12",
+      "pages": 228,
+      "binding": "精装",
+      "price": "49.00",
+      "purchasePrice": null,
+      "isbn": "9787575427418",
+      "cat1": "社会科学",
+      "cat2": "社会学",
+      "series": "行间书系",
+      "outOfPrint": false,
+      "status": "pending",
+      "addedAt": "2026-12-31",
+      "doubanUrl": "https://book.douban.com/subject/39074772/",
+      "cover": ""
     }
   ],
   "g": {
@@ -4301,7 +4325,8 @@
     "b-1798655716898": "covers/cloud/b-1798655716898.jpg",
     "b-1798700435501": "covers/cloud/b-1798700435501.jpg",
     "b-1798702250042": "covers/cloud/b-1798702250042.jpg",
-    "b-1797795148897": "covers/cloud/b-1797795148897.jpg"
+    "b-1797795148897": "covers/cloud/b-1797795148897.jpg",
+    "b-1798704119255": "covers/cloud/b-1798704119255.jpg"
   },
-  "savedAt": "2026-12-31T07:31:39.577Z"
+  "savedAt": "2026-12-31T08:02:05.534Z"
 }
