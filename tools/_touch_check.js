@@ -373,10 +373,11 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
       return !!pop && !pop.hidden && pop.querySelectorAll('.cat1-opt').length === 3 &&
         pop.querySelector('.cat-col2').hidden && pop.querySelectorAll('.cat2-opt').length === 0;
     }));
-  ok('H3 手指点一级分类 → 显示对应二级分类',
+  ok('H3 手指点一级分类 → 显示对应二级分类（15 个，含 文学 与 文学（非虚构））',
     await tapSel('#edCatPop .cat1-opt[data-cat1="社会科学"]') && await page.evaluate(() => {
       const c2 = document.querySelector('#edCatPop .cat-col2');
-      return !c2.hidden && c2.querySelectorAll('.cat2-opt').length === 14;
+      const opts = [...c2.querySelectorAll('.cat2-opt')].map(x => x.dataset.cat2);
+      return !c2.hidden && opts.length === 15 && opts.indexOf('文学') > -1 && opts.indexOf('文学（非虚构）') > -1;
     }));
   ok('H4 手指点二级分类完成选定并收起',
     await tapSel('#edCatPop .cat2-opt[data-cat2="社会学"]') && await page.evaluate(() => ({
