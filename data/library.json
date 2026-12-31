@@ -4034,7 +4034,7 @@
     },
     {
       "id": "b-1798702250042",
-      "title": "東京大審",
+      "title": "東京大審（全册）",
       "author": "[美] 蓋瑞・巴斯",
       "translator": "堯嘉寧",
       "subtitle": "二戰審判與現代亞洲的誕生",
@@ -4049,11 +4049,12 @@
       "isbn": "9786267835326",
       "cat1": "社会科学",
       "cat2": "历史学",
-      "series": "",
+      "series": null,
       "status": "pending",
       "addedAt": "2026-12-31",
       "doubanUrl": "",
-      "cover": ""
+      "cover": "",
+      "outOfPrint": false
     }
   ],
   "g": {
@@ -4303,5 +4304,5 @@
     "b-1798700435501": "covers/cloud/b-1798700435501.jpg",
     "b-1798702250042": "covers/cloud/b-1798702250042.jpg"
   },
-  "savedAt": "2026-12-31T07:31:11.145Z"
+  "savedAt": "2026-12-31T07:31:28.391Z"
 }
