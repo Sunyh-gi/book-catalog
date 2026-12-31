@@ -4053,8 +4053,7 @@
       "status": "pending",
       "addedAt": "2026-12-31",
       "doubanUrl": "",
-      "cover": "",
-      "outOfPrint": false
+      "cover": ""
     }
   ],
   "g": {
@@ -4280,7 +4279,6 @@
     "b-1797703206195": "covers/cloud/b-1797703206195.jpg",
     "b-1797704680832": "covers/cloud/b-1797704680832.jpg",
     "b-1797794352442": "covers/cloud/b-1797794352442.jpg",
-    "b-1797795148897": "covers/cloud/b-1797795148897.jpg",
     "b-1797795175522": "covers/cloud/b-1797795175522.jpg",
     "b-1797945062918": "covers/cloud/b-1797945062918.jpg",
     "b-1797994426014": "covers/cloud/b-1797994426014.jpg",
@@ -4302,7 +4300,8 @@
     "b-1798531847987": "covers/cloud/b-1798531847987.jpg",
     "b-1798655716898": "covers/cloud/b-1798655716898.jpg",
     "b-1798700435501": "covers/cloud/b-1798700435501.jpg",
-    "b-1798702250042": "covers/cloud/b-1798702250042.jpg"
+    "b-1798702250042": "covers/cloud/b-1798702250042.jpg",
+    "b-1797795148897": "covers/cloud/b-1797795148897.jpg"
   },
-  "savedAt": "2026-12-31T07:31:28.391Z"
+  "savedAt": "2026-12-31T07:31:39.577Z"
 }
