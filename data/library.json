@@ -4026,10 +4026,33 @@
       "cat1": "社会科学",
       "cat2": "文学",
       "series": "",
-      "outOfPrint": false,
       "status": "pending",
       "addedAt": "2026-12-31",
       "doubanUrl": "https://book.douban.com/subject/35642035/",
+      "cover": ""
+    },
+    {
+      "id": "b-1798702250042",
+      "title": "東京大審",
+      "author": "[美] 蓋瑞・巴斯",
+      "translator": "堯嘉寧",
+      "subtitle": "二戰審判與現代亞洲的誕生",
+      "rating": null,
+      "publisher": "衛城出版",
+      "year": 2026,
+      "pubDate": "2026-07",
+      "pages": 1168,
+      "binding": "平装",
+      "price": null,
+      "purchasePrice": null,
+      "isbn": "9786267835326",
+      "cat1": "社会科学",
+      "cat2": "历史学",
+      "series": "",
+      "outOfPrint": false,
+      "status": "pending",
+      "addedAt": "2026-12-31",
+      "doubanUrl": "",
       "cover": ""
     }
   ],
@@ -4279,5 +4302,5 @@
     "b-1798655716898": "covers/cloud/b-1798655716898.jpg",
     "b-1798700435501": "covers/cloud/b-1798700435501.jpg"
   },
-  "savedAt": "2026-12-31T07:00:41.694Z"
+  "savedAt": "2026-12-31T07:30:56.148Z"
 }
