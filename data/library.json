@@ -403,8 +403,7 @@
       "cat2": "文学",
       "rating": "9.3",
       "price": null,
-      "purchasePrice": null,
-      "outOfPrint": false
+      "purchasePrice": null
     },
     {
       "id": "b-1790361933380",
@@ -4248,7 +4247,6 @@
     "b-1796482603267": "covers/cloud/b-1796482603267.jpg",
     "b-1796484162102": "covers/cloud/b-1796484162102.jpg",
     "b-1796555406299": "covers/cloud/b-1796555406299.jpg",
-    "b-1796555997648": "covers/cloud/b-1796555997648.jpg",
     "b-1796621915075": "covers/cloud/b-1796621915075.jpg",
     "b-1792659115887": "covers/cloud/b-1792659115887.jpg",
     "b-1796624498232": "covers/cloud/b-1796624498232.jpg",
@@ -4304,7 +4302,8 @@
     "b-1798700435501": "covers/cloud/b-1798700435501.jpg",
     "b-1798702250042": "covers/cloud/b-1798702250042.jpg",
     "b-1797795148897": "covers/cloud/b-1797795148897.jpg",
-    "b-1798704119255": "covers/cloud/b-1798704119255.jpg"
+    "b-1798704119255": "covers/cloud/b-1798704119255.jpg",
+    "b-1796555997648": "covers/cloud/b-1796555997648.jpg"
   },
-  "savedAt": "2026-12-31T08:58:12.490Z"
+  "savedAt": "2026-12-31T09:07:05.434Z"
 }
