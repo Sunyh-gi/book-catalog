@@ -500,8 +500,10 @@ async function pickCat(page, c1, c2) {
     const c2 = document.querySelector('#mCatPop .cat-col2');
     return { hidden: c2.hidden, opts: [...c2.querySelectorAll('.cat2-opt')].map(x => x.dataset.cat2) };
   });
-  ok('D1d 悬停一级分类后显示对应二级门类（社会科学 14 个）',
-    !addPop1.hidden && addPop1.opts.length === 14 && addPop1.opts.indexOf('文学') > -1, JSON.stringify(addPop1));
+  ok('D1d 悬停一级分类后显示对应二级门类（社会科学 15 个，含 文学 与 文学（非虚构））',
+    !addPop1.hidden && addPop1.opts.length === 15 && addPop1.opts.indexOf('文学') > -1 &&
+    addPop1.opts.indexOf('文学（非虚构）') > -1 &&
+    addPop1.opts.indexOf('文学（非虚构）') === addPop1.opts.indexOf('文学') + 1, JSON.stringify(addPop1));
   await page.keyboard.press('Escape'); await sleep(200);
   ok('D1e Esc 只收起分类浮层，添加弹层仍在',
     (await page.$eval('#mCatPop', n => n.hidden)) && (await page.$eval('#addOverlay', n => !n.hidden)));
@@ -814,8 +816,9 @@ async function pickCat(page, c1, c2) {
              c1Bgs: [...pop.querySelectorAll('.cat-col1 .cat1-opt')].map(x => getComputedStyle(x).backgroundColor),
              c2Bgs: [...c2.querySelectorAll('.cat2-opt')].map(x => getComputedStyle(x).backgroundColor) };
   });
-  ok('W9c 鼠标悬停一级分类 → 展开对应二级（14 个，当前二级高亮）',
-    !pop1.hidden && pop1.opts.length === 14 && pop1.opts.indexOf('文学') > -1 &&
+  ok('W9c 鼠标悬停一级分类 → 展开对应二级（15 个，当前二级高亮）',
+    !pop1.hidden && pop1.opts.length === 15 && pop1.opts.indexOf('文学') > -1 &&
+    pop1.opts.indexOf('文学（非虚构）') > -1 &&
     pop1.selected === '文学', JSON.stringify(pop1));
   ok('W9c2 仅悬停的那个分类显浅灰底（其余纯白），二级列上下间距 0px 且选中项不常驻灰底',
     pop1.c1Bgs.filter(v => v === 'rgb(240, 240, 241)').length === 1 &&
@@ -850,11 +853,50 @@ async function pickCat(page, c1, c2) {
   ok('W11 改回原分类 社会科学 / 文学',
     (await catVal('b-1001')).cat1 === '社会科学' && (await catVal('b-1001')).cat2 === '文学',
     JSON.stringify(await catVal('b-1001')));
+  /* 新二级「文学（非虚构）」全链路：编辑可选 → 保存落盘 → 详情展示 → 侧栏筛选 → 改回 */
+  await page.click('#dEdit'); await sleep(250);
+  await page.click('#edCatBtn'); await sleep(200);
+  await page.hover('#edCatPop .cat1-opt[data-cat1="社会科学"]'); await sleep(200);
+  await page.click('#edCatPop .cat2-opt[data-cat2="文学（非虚构）"]'); await sleep(200);
+  const popNF = await page.evaluate(() => ({
+    hidden: document.getElementById('edCatPop').hidden,
+    text: document.querySelector('#edCatBtn .d-combo-text').textContent.trim(),
+    v1: document.getElementById('edCat1').value, v2: document.getElementById('edCat2').value,
+  }));
+  ok('W12 编辑态可选新二级「文学（非虚构）」，控件显示 社会科学 / 文学（非虚构）',
+    popNF.hidden && popNF.v1 === '社会科学' && popNF.v2 === '文学（非虚构）' &&
+    popNF.text === '社会科学 / 文学（非虚构）', JSON.stringify(popNF));
+  await page.click('#dEditSave'); await sleep(350);
+  const viewNF = await page.$eval('#detailPanel', n => n.textContent);
+  ok('W13 保存后落盘 cat2=文学（非虚构），详情展示「社会科学 / 文学（非虚构）」',
+    (await catVal('b-1001')).cat2 === '文学（非虚构）' &&
+    viewNF.indexOf('社会科学 / 文学（非虚构）') > -1,
+    JSON.stringify(await catVal('b-1001')) + ' | ' + (viewNF.indexOf('社会科学 / 文学（非虚构）') > -1));
   await page.keyboard.press('Escape'); await sleep(150);
   await page.evaluate(() => {
     const i = document.getElementById('searchInput');
     i.value = ''; i.dispatchEvent(new Event('input'));
   }); await sleep(150);
+  await pickCat(page, '社会科学', '文学（非虚构）');
+  const nfList = await page.evaluate(() => ({
+    title: document.getElementById('pageTitle').textContent.trim(),
+    cards: document.querySelectorAll('.grid .card').length,
+    navTexts: [...document.querySelectorAll('#nav .nav-cat2')].map(x => x.dataset.cat2),
+  }));
+  ok('W14 侧栏含二级「文学（非虚构）」，点击筛选显示对应 1 册且标题为 社会科学 / 文学（非虚构）',
+    nfList.navTexts.indexOf('文学（非虚构）') > -1 &&
+    nfList.title === '社会科学 / 文学（非虚构）' && nfList.cards === 1, JSON.stringify(nfList));
+  await page.click('.grid .card .cover'); await sleep(300);
+  await page.click('#dEdit'); await sleep(250);
+  await page.click('#edCatBtn'); await sleep(200);
+  await page.hover('#edCatPop .cat1-opt[data-cat1="社会科学"]'); await sleep(200);
+  await page.click('#edCatPop .cat2-opt[data-cat2="文学"]'); await sleep(200);
+  await page.click('#dEditSave'); await sleep(350);
+  ok('W15 从「文学（非虚构）」改回「文学」并落盘',
+    (await catVal('b-1001')).cat1 === '社会科学' && (await catVal('b-1001')).cat2 === '文学',
+    JSON.stringify(await catVal('b-1001')));
+  await page.keyboard.press('Escape'); await sleep(150);
+  await goto_('all', ''); await sleep(200);
 
   /* ---------- 场景 I/J：布局调整 + 按钮文案 ---------- */
   const addInFilter = await page.$eval('#btnAdd', n => !!n.closest('.filterrow'));
@@ -940,9 +982,10 @@ async function pickCat(page, c1, c2) {
              title: document.getElementById('pageTitle').textContent.trim(),
              cards: document.querySelectorAll('.grid .card').length };
   });
-  ok('M2 点一级分类只展开二级（14 个），不切换视图',
-    mOpen.expanded === 'true' && mOpen.subs.length === 14 &&
-    mOpen.subs.indexOf('文学') > -1 && mOpen.title === '全部藏书' && mOpen.cards === 11,
+  ok('M2 点一级分类只展开二级（15 个，含 文学 与 文学（非虚构）），不切换视图',
+    mOpen.expanded === 'true' && mOpen.subs.length === 15 &&
+    mOpen.subs.indexOf('文学') > -1 && mOpen.subs.indexOf('文学（非虚构）') > -1 &&
+    mOpen.title === '全部藏书' && mOpen.cards === 11,
     JSON.stringify({ e: mOpen.expanded, n: mOpen.subs.length, t: mOpen.title, c: mOpen.cards }));
   await page.evaluate(() => {
     const b = [...document.querySelectorAll('#nav .nav-cat2')].find(x => x.dataset.cat2 === '文学');
